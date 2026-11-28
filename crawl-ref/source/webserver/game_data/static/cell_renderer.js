@@ -353,7 +353,7 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
                 }
             }
 
-            const finishFigure = this.begin_figure && this.begin_figure(x, y);
+            const finishFigure = this.begin_figure && this.begin_figure(x, y, fg_idx);
             if (is_in_water && options.get("tile_display_mode") == "tiles")
             {
                 this.ctx.save();

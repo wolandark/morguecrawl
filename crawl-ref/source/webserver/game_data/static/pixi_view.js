@@ -117,7 +117,7 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
             return overrides.paint(this.ctx, playerAtlas, playerAtlas.PLAYER, x, y,
                                    size.width, size.height);
         };
-        function beginFigure(x, y) {
+        function beginFigure(x, y, tile) {
             const dest = this.ctx, width = dest.canvas.width, height = dest.canvas.height;
             if (stamp.width !== width || stamp.height !== height) {
                 stamp.width = width;
@@ -133,9 +133,13 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
                 dest.imageSmoothingEnabled = false;
                 const px = Math.max(1, Math.round(size.width / 32));
                 dest.filter = `drop-shadow(0 0 ${px}px #100e16) drop-shadow(-${px}px -${px}px ${px}px #e4d8aa)`;
-                // Anchor the enlargement at the bottom center of the normal tile.
-                dest.drawImage(stamp, Math.round(-.2*(x+size.width/2)),
-                    Math.round(-.2*(y+size.height)), Math.round(width*1.2), Math.round(height*1.2));
+                // Keep tentacle joints aligned with the terrain overlays at tile edges.
+                const joined = tile >= playerAtlas.MONS_KRAKEN_TENTACLE_WATER
+                    && tile <= playerAtlas.MONS_VINE_SEGMENT_W_NW;
+                const extra = joined ? 0 : .2;
+                dest.drawImage(stamp, Math.round(-extra*(x+size.width/2)),
+                    Math.round(-extra*(y+size.height)),
+                    Math.round(width*(1+extra)), Math.round(height*(1+extra)));
                 dest.restore();
             };
         }
