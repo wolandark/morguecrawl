@@ -1,6 +1,6 @@
-define(["jquery", "comm", "./cell_renderer", "./map_knowledge", "./options",
+define(["require", "jquery", "comm", "./cell_renderer", "./map_knowledge", "./options",
     "./tileinfo-dngn", "./util", "./view_data", "./enums", "./mouse_control"],
-function ($, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
+function (require, $, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
     mouse_control) {
     "use strict";
     var global_anim_counter = 0;
@@ -107,7 +107,9 @@ function ($, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
                 // convert logical mouse coordinates to device coordinates
                 let scaled = this.scaled_size(ev.clientX, ev.clientY);
                 let cell_size = this.scaled_size();
-                var loc = {
+                const rect = this.element.getBoundingClientRect();
+                var loc = this.pixi ? this.pixi.cellAt(ev.clientX - rect.left,
+                                                       ev.clientY - rect.top) : {
                     x: Math.floor(scaled.width / cell_size.width) + this.view.x,
                     y: Math.floor(scaled.height / cell_size.height) + this.view.y
                 };
@@ -320,6 +322,11 @@ function ($, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
                 (cy >= this.view.y) && (this.view.y + this.rows > cy);
         },
 
+        clear: function() {
+            cr.DungeonCellRenderer.prototype.clear.call(this);
+            if (this.pixi) this.pixi.clear();
+        },
+
         // render a single cell on the map grid
         render_grid_cell: function(cx, cy, map_cell, cell)
         {
@@ -328,7 +335,10 @@ function ($, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
             map_cell = map_cell || map_knowledge.get(cx, cy);
             cell = cell || map_cell.t;
             let scaled = this.canvas_coords(cx, cy);
-            this.render_cell(cx, cy, scaled.x, scaled.y, map_cell, cell);
+            if (this.pixi)
+                this.pixi.draw(cx, cy, map_cell, cell);
+            else
+                this.render_cell(cx, cy, scaled.x, scaled.y, map_cell, cell);
         },
 
         // render a cell on the map grid, recursing as necessary based on
@@ -438,11 +448,40 @@ function ($, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
         renderer.view = { x: 0, y: 0 };
         renderer.view_center = { x: 0, y: 0 };
 
-        renderer.init($("#dungeon")[0]);
+        const canvas = $("#dungeon")[0];
+        renderer.init(canvas);
+        if (new URLSearchParams(location.search).get("renderer") !== "classic") {
+            require(["./pixi_view"], function (create) {
+                if (!canvas.isConnected || renderer.element !== canvas) return;
+                function redraw() {
+                    for (let y = renderer.view.y; y < renderer.view.y + renderer.rows; ++y)
+                        for (let x = renderer.view.x; x < renderer.view.x + renderer.cols; ++x)
+                            renderer.render_grid_cell(x, y);
+                }
+                function fallback() {
+                    renderer.pixi.dispose();
+                    renderer.pixi = null;
+                    redraw();
+                    $(canvas).triggerHandler("map_zoom");
+                }
+                try {
+                    renderer.pixi = create(renderer, fallback);
+                    redraw();
+                    $(canvas).triggerHandler("map_zoom");
+                } catch (error) {
+                    if (renderer.pixi) fallback();
+                    console.warn("Using the classic dungeon renderer", error);
+                }
+            }, error => console.warn("PixiJS unavailable, using classic renderer", error));
+        }
     });
 
     $(document).off("game_cleanup.dungeon_renderer")
         .on("game_cleanup.dungeon_renderer", function () {
+            if (renderer.pixi) {
+                renderer.pixi.dispose();
+                renderer.pixi = null;
+            }
             if (anim_interval)
             {
                 clearTimeout(anim_interval);

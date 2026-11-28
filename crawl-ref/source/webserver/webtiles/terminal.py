@@ -69,6 +69,7 @@ class TerminalRecorder(object):
     def _spawn(self):
         self.errpipe_read, errpipe_write = os.pipe()
 
+        loop = asyncio.get_running_loop()
         self.pid, self.child_fd = pty.fork()
 
         if self.pid == 0:
@@ -86,7 +87,7 @@ class TerminalRecorder(object):
             # so, sometimes, a race condition here leads to the main process
             # reloading its config...currently some key cases are handled
             # elsewhere by a brute force delay.
-            asyncio.get_event_loop().remove_signal_handler(signal.SIGHUP)
+            loop.remove_signal_handler(signal.SIGHUP)
 
             # Set window size
             cols, lines = self.get_terminal_size()

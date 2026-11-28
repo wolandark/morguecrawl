@@ -22,6 +22,46 @@ canvas {
     margin: 4px;
 }
 
+/* Keep impact light on the struck cell while the damage number rises. */
+.combat-hit {
+    position: absolute;
+    pointer-events: none;
+    display: grid;
+    place-items: start center;
+    color: #fff2d6;
+    font: bold 16px/1 var(--crt-font);
+    text-shadow: 1px 1px 1px #250c08, -1px -1px 1px #250c08;
+}
+
+.combat-hit b {
+    position: relative;
+    animation: damage-rise 640ms ease-out forwards;
+}
+
+.combat-hit::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse, #ffebae88, #ff763944 58%, transparent 74%);
+    animation: impact-light 180ms ease-out forwards;
+}
+
+@keyframes impact-light {
+    to { opacity: 0; }
+}
+
+@keyframes damage-rise {
+    60% { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes damage-rise {
+        65% { opacity: 1; }
+        to { transform: translateY(-1em); opacity: 0; }
+    }
+}
+
 #left_column {
     line-height: 1em;
 }
@@ -479,6 +519,8 @@ canvas {
 .menu_title {
     white-space: pre;
     margin-bottom: 5px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(205, 180, 125, 0.35);
 }
 
 .menu_more {
@@ -500,17 +542,20 @@ canvas {
     white-space: pre;
     padding: 1px;
     border: 1px solid rgba(255, 255, 255, 0.001);
+    border-radius: 3px;
 }
 
 .menu_contents li.hovered {
-    background: rgba(255,255,255,0.15);
+    background: #28373b;
+    box-shadow: inset 3px 0 #efc481;
+    border-color: rgba(205, 180, 125, 0.35);
     cursor: pointer;
     color: white;
 }
 
 .menu_contents li.selectable:active {
-    background: black;
-    border: 1px solid #222;
+    background: rgba(205, 180, 125, 0.28);
+    border-color: rgba(205, 180, 125, 0.55);
 }
 
 .menu_contents li.placeholder {
@@ -1049,9 +1094,11 @@ canvas {
     max-height: calc(95vh - 100px);
 
     padding: 20px;
-    background-color: #040204;
-    border: 1px solid black;
-    outline: 2px solid #7d623c;
+    background: linear-gradient(155deg, #19252a, #0c1015 60%);
+    border: 1px solid #ae9168;
+    border-radius: 5px;
+    box-shadow: inset 0 3px #675538, inset 0 0 0 5px #141a1e,
+                0 12px 36px rgba(0, 0, 0, 0.65);
 
     display: -webkit-box;
     display: -ms-flexbox;
@@ -1148,7 +1195,8 @@ canvas {
 
 .newgame-choice .grid .button.selected
 {
-    background: black;
+    background: #28373b;
+    box-shadow: inset 3px 0 #efc481;
     border: 1px solid #222;
 }
 
@@ -1478,4 +1526,83 @@ div.settings-buttons button {
 
 #mobile_input input:focus {
     outline: none;
+}
+
+.pixi-dungeon { position: absolute; pointer-events: none; }
+.pixi-zoom {
+    position: absolute;
+    transform: translateX(-100%);
+    display: flex;
+    align-items: center;
+    background: #181d21ed;
+    border: 1px solid #867355;
+    border-radius: 3px;
+    color: #dbcaa9;
+    font: 12px/1 monospace;
+}
+.pixi-zoom button {
+    background: transparent;
+    border: 0;
+    color: #f3dfb6;
+    cursor: pointer;
+    font: bold 18px/24px monospace;
+    width: 28px;
+}
+.pixi-zoom button:disabled { color: #766e62; cursor: default; }
+.pixi-zoom button:enabled:hover, .pixi-zoom button:focus-visible { background: #4b4032; }
+.pixi-zoom output { min-width: 4ch; text-align: center; }
+.pixi-client #dungeon { opacity: 0; }
+
+/* Field journal panels use the existing stat elements and menu hotkeys. */
+.pixi-client #right_column {
+    min-height: 100%;
+    background: linear-gradient(115deg, #182127, #111619 65%);
+    box-shadow: -1px 0 #7c6547, -5px 0 18px #0008;
+}
+.pixi-client #stats {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-top: 3px solid #b3955e;
+    border-bottom: 1px solid #74634c;
+    color: #e3dfd2;
+    background: linear-gradient(135deg, #293337, #151c20);
+}
+.pixi-client #stats_titleline {
+    font: bold 1.4em/1.18 Georgia, serif;
+    color: #f8dfaf;
+}
+.pixi-client #stats_species_god { color: #c9c5ad; }
+.pixi-client .stats_caption { color: #c8ad83; }
+.pixi-client #stats_hpline { margin-top: .45em; }
+.pixi-client #stats_mpline { margin-bottom: .45em; }
+.pixi-client #stats_hp_bar, .pixi-client #stats_mp_bar {
+    border-radius: .22em;
+    overflow: hidden;
+    background: #080c10;
+    outline: 1px solid #566268;
+}
+.pixi-client #stats_hp_bar_full { background: linear-gradient(#c28066, #a05243); }
+.pixi-client #stats_mp_bar_full { background: linear-gradient(#85c7cf, #477987); }
+.pixi-client #message_pane {
+    background: linear-gradient(100deg, #151d21, #101519);
+    box-shadow: inset 0 2px #6d5d45;
+}
+.pixi-client .ui-popup-outer {
+    background: linear-gradient(150deg, #243035, #12191d 65%);
+    border: 1px solid #c6ab79;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 4px #101518, inset 0 0 0 5px #595244, 0 12px 42px #000b;
+}
+.pixi-client .menu_title, .pixi-client .describe-item .header {
+    color: #f1d6a7;
+    padding: .45em .55em;
+    border-left: 3px solid #d6ad6a;
+    background: linear-gradient(90deg, #394344, #20292d);
+}
+.pixi-client .menu_contents li.selectable:nth-child(even) {
+    background-color: #ffffff08;
+}
+.pixi-client .menu_contents li.selectable.hovered {
+    background-color: #38494e;
+    box-shadow: inset 3px 0 #f3c47d;
 }

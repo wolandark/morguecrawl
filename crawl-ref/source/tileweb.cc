@@ -313,6 +313,15 @@ void TilesFramework::send_message(const char *format, ...)
     finish_message();
 }
 
+void TilesFramework::combat_hit(coord_def pos, int damage)
+{
+    if (damage <= 0 || m_origin.equals(-1, -1) || m_dest_addrs.empty())
+        return;
+    pos -= m_origin;
+    send_message("{\"msg\":\"combat_hit\",\"x\":%d,\"y\":%d,\"damage\":%d}",
+                 pos.x, pos.y, damage);
+}
+
 void TilesFramework::flush_messages()
 {
     if (_send_lock)

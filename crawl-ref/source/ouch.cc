@@ -5,6 +5,10 @@
 
 #include "AppHdr.h"
 
+#ifdef USE_TILE_WEB
+#include "tileweb.h"
+#endif
+
 #include "ouch.h"
 
 #include <cctype>
@@ -1510,6 +1514,9 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
     }
     you.source_damage += dam;
 
+#ifdef USE_TILE_WEB
+    tiles.combat_hit(you.pos(), min(dam, you.hp));
+#endif
     dec_hp(dam, true);
 
     // Even if we have low HP messages off, we'll still give a

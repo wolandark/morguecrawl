@@ -5,6 +5,10 @@
 
 #include "AppHdr.h"
 
+#ifdef USE_TILE_WEB
+#include "tileweb.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 #include <functional>
@@ -4352,6 +4356,10 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
         }
 
         amount = min(amount, hit_points);
+#ifdef USE_TILE_WEB
+        if (you.can_see(*this))
+            tiles.combat_hit(pos(), amount);
+#endif
         hit_points -= amount;
 
         if (flavour == BEAM_DESTRUCTION || flavour == BEAM_MINDBURST)

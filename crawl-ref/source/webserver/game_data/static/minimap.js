@@ -21,15 +21,19 @@ function ($, map_knowledge, dungeon_renderer, view_data,
 
     function update_overlay()
     {
+        if (!overlay_ctx) return;
         // Update the minimap overlay
         var view = dungeon_renderer.view;
+        const zoom = dungeon_renderer.pixi ? dungeon_renderer.pixi.zoom : 1;
+        const cols = dungeon_renderer.cols, rows = dungeon_renderer.rows;
+        const left = view.x + (Math.floor(cols/2)+.5)*(1-1/zoom);
+        const top = view.y + (Math.floor(rows/2)+.5)*(1-1/zoom);
         overlay_ctx.clearRect(0, 0, overlay.width, overlay.height);
         overlay_ctx.strokeStyle =
             vcolour_to_css_colour(options.get("tile_window_col"));
-        overlay_ctx.strokeRect(display_x + (view.x - cell_x) * cell_w + 0.5,
-                               display_y + (view.y - cell_y) * cell_h + 0.5,
-                               dungeon_renderer.cols * cell_w - 1,
-                               dungeon_renderer.rows * cell_h - 1);
+        overlay_ctx.strokeRect(display_x + (left - cell_x) * cell_w + 0.5,
+                               display_y + (top - cell_y) * cell_h + 0.5,
+                               cols * cell_w / zoom - 1, rows * cell_h / zoom - 1);
     }
 
     function fit_to(width)
@@ -227,6 +231,7 @@ function ($, map_knowledge, dungeon_renderer, view_data,
 
     $(document).bind("game_init", function () {
         cell_x = cell_y = display_x = display_y = 0;
+        $("#dungeon").on("map_zoom", update_overlay);
 
         $("#minimap_overlay")
             .mousedown(minimap_farview)

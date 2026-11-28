@@ -165,6 +165,7 @@ public:
     string get_message();
     void write_message(PRINTF(1, ));
     void finish_message();
+    void combat_hit(coord_def pos, int damage);
     void send_message(PRINTF(1, ));
     void flush_messages();
 

@@ -252,7 +252,11 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
 
             // cell is basically a packed_cell + doll + mcache entries
             if (options.get("tile_display_mode") == "tiles")
+            {
                 this.draw_background(x, y, cell);
+                if (this.draw_tracks)
+                    this.draw_tracks(x, y, map_cell);
+            }
 
             var fg_idx = cell.fg.value;
             var is_in_water = in_water(cell);
@@ -313,6 +317,9 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
             var renderer = this;
             function draw_dolls()
             {
+                if (fg_idx === tileinfo_player.PLAYER && renderer.draw_hero
+                    && renderer.draw_hero(x, y))
+                    return;
                 if ((fg_idx >= main.MAIN_MAX) && cell.doll)
                 {
                     var mcache_map = {};
@@ -346,6 +353,7 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
                 }
             }
 
+            const finishFigure = this.begin_figure && this.begin_figure(x, y);
             if (is_in_water && options.get("tile_display_mode") == "tiles")
             {
                 this.ctx.save();
@@ -390,7 +398,7 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
                 }
             }
 
-            this.draw_foreground(x, y, map_cell);
+            this.draw_foreground(x, y, map_cell, undefined, finishFigure);
 
             // draw clouds over stuff
             if (fg_idx && cell.cloud.value)
@@ -898,7 +906,7 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
             }
         },
 
-        draw_foreground: function(x, y, map_cell, img_scale)
+        draw_foreground: function(x, y, map_cell, img_scale, finishFigure)
         {
             var cell = map_cell.t;
             var fg = cell.fg;
@@ -951,6 +959,8 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
                 this.render_glyph(x, y, map_cell, true, true);
                 img_scale = undefined; // TODO: make this work?
             }
+
+            if (finishFigure) finishFigure();
 
             if (fg.NET)
                 this.draw_icon(icons.TRAP_NET, x, y, undefined, undefined, img_scale);
@@ -1062,12 +1072,12 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
                 this.draw_icon(icons.CURSOR3, x, y, undefined, undefined, img_scale);
             }
 
-            if (cell.travel_trail & 0xF)
+            if (!this.draw_tracks && (cell.travel_trail & 0xF))
             {
                 this.draw_icon(icons.TRAVEL_PATH_FROM +
                                (cell.travel_trail & 0xF) - 1, x, y, undefined, undefined, img_scale);
             }
-            if (cell.travel_trail & 0xF0)
+            if (!this.draw_tracks && (cell.travel_trail & 0xF0))
             {
                 this.draw_icon(icons.TRAVEL_PATH_TO +
                         ((cell.travel_trail & 0xF0) >> 4) - 1, x, y, undefined, undefined, img_scale);

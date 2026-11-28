@@ -550,6 +550,8 @@ function ($, comm, client, enums, map_knowledge, messages, options, util) {
         delete data.msg;
 
         $.extend(player, data);
+        if (data.pos)
+            $("#dungeon").triggerHandler("player_move", [data.pos]);
 
         // chick if a forced player update has given us an explicit last
         // time to show in the hud for spectators (only). Otherwise, this value

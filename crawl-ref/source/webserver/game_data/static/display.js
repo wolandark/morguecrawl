@@ -61,8 +61,52 @@ function ($, comm, map_knowledge, view_data, monster_list, minimap,
         window.render_times.push(render_time);
     }
 
+    function combat_hit(data)
+    {
+        const canvas = dungeon_renderer.element;
+        if (!canvas || !canvas.clientWidth || !dungeon_renderer.in_view(data.x, data.y))
+            return;
+
+        if (dungeon_renderer.pixi) {
+            dungeon_renderer.pixi.hit(data);
+            return;
+        }
+        const cell = dungeon_renderer.canvas_coords(data.x, data.y);
+        const sx = canvas.clientWidth / canvas.width;
+        const sy = canvas.clientHeight / canvas.height;
+        const hit = document.createElement("span");
+        hit.className = "combat-hit";
+        hit.dataset.cell = data.x + "," + data.y;
+        hit.setAttribute("aria-hidden", "true");
+        hit.style.left = (canvas.offsetLeft + cell.x * sx) + "px";
+        hit.style.top = (canvas.offsetTop + cell.y * sy) + "px";
+        hit.style.width = (cell.width * sx) + "px";
+        hit.style.height = (cell.height * sy) + "px";
+        const number = document.createElement("b");
+        const earlier = canvas.parentNode.querySelectorAll(
+            '.combat-hit[data-cell="' + hit.dataset.cell + '"]');
+        if (earlier.length)
+            number.style.marginTop = -(earlier.length % 3) * 0.85 + "em";
+        number.textContent = "−" + data.damage;
+        hit.append(number);
+        canvas.after(hit);
+        hit.addEventListener("animationend", event => {
+            if (event.animationName === "damage-rise")
+                hit.remove();
+        });
+
+        if (data.damage >= 10 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        {
+            if (!canvas.getAnimations().some(anim => anim.id === "combat-shake"))
+                canvas.animate([{translate: "0"}, {translate: "-3px 1px"},
+                                {translate: "2px -1px"}, {translate: "0"}],
+                               {duration: 140, id: "combat-shake"});
+        }
+    }
+
     function clear_map()
     {
+        $(".combat-hit").remove();
         map_knowledge.clear();
 
         dungeon_renderer.clear();
@@ -118,6 +162,7 @@ function ($, comm, map_knowledge, view_data, monster_list, minimap,
 
     comm.register_handlers({
         "map": handle_map_message,
+        "combat_hit": combat_hit,
     });
 
     return {

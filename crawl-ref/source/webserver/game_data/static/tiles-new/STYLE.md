@@ -1,0 +1,1 @@
+Clean dark-fantasy pixel art. Light every figure from the top left. Use a limited palette, crisp pixel clusters, a clear dark outline and a transparent background. Center each figure in its grid cell with its feet on the same baseline.

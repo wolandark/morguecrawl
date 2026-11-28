@@ -29,7 +29,48 @@ body {
 }
 
 #lobby {
-    padding: 8px;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: clamp(16px, 4vw, 64px);
+    background: radial-gradient(ellipse at top left, #25343a, transparent 65%), #10151a;
+}
+
+#banner {
+    clear: both;
+    padding: 1em 0 0.55em;
+    border-bottom: 2px solid #aa8652;
+    color: #f1d5a3;
+    font: bold clamp(24px, 3vw, 42px)/1.25 Georgia, serif;
+}
+
+#lobby_body {
+    padding: 16px;
+    overflow-x: auto;
+    background: #181f25;
+    border: 1px solid #465257;
+    border-radius: 5px;
+}
+
+#lobby #player_list th {
+    padding-block: 8px;
+    border-bottom: 1px solid #526064;
+    color: #e7cb9f;
+}
+
+#play_now a[href^="#play-"] {
+    display: inline-block;
+    margin-block: 4px;
+    padding: 5px 10px;
+    background: #29383b;
+    border: 1px solid #728384;
+    border-radius: 3px;
+    text-decoration: none;
+}
+
+#play_now a[href^="#play-"]:hover,
+#lobby a:focus-visible {
+    outline: 2px solid #edc281;
+    outline-offset: 2px;
 }
 
 #lobby_body {
