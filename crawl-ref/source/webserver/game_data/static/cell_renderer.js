@@ -1124,6 +1124,14 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
         // Helper functions for drawing from specific textures
         draw_tile: function(idx, x, y, mod, ofsx, ofsy, y_max, centre, img_scale)
         {
+            if (this.spriteOverrides)
+            {
+                const size = this.scaled_size(), scale = img_scale ?? 1;
+                if (this.spriteOverrides.paint(this.ctx, mod, idx,
+                    x + (ofsx || 0)*size.width*scale/32, y + (ofsy || 0)*size.height*scale/32,
+                    size.width*scale, size.height*scale, y_max || 32))
+                    return;
+            }
             // assumption: x and y are already appropriately scaled for the
             // canvas. Now we just need to figure out where in the scaled
             // cell size the tile belongs.

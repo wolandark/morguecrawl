@@ -1,5 +1,5 @@
-define(["jquery", "./vendor/pixi.min", "./map_knowledge", "./player", "./options", "./enums", "./sprite_overrides", "./tileinfo-player"],
-function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas) {
+define(["jquery", "./vendor/pixi.min", "./map_knowledge", "./player", "./options", "./enums", "./sprite_overrides", "./tileinfo-player", "./cell_renderer"],
+function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, cells) {
     "use strict";
 
     // Consume at most one waypoint per rendered frame so corners survive bursts.
@@ -112,13 +112,6 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas) {
             this.ctx.drawImage(footprints[dir], x, y, size.width, size.height);
         };
         const stamp = document.createElement("canvas");
-        painter.draw_tile = function(idx, x, y, atlas, dx, dy, clip, centre, scale = 1) {
-            const size = this.scaled_size();
-            if (!overrides.paint(this.ctx, atlas, idx,
-                x + (dx || 0)*size.width*scale/32, y + (dy || 0)*size.height*scale/32,
-                size.width*scale, size.height*scale, clip))
-                owner.draw_tile.apply(this, arguments);
-        };
         painter.draw_hero = function(x, y) {
             const size = this.scaled_size();
             return overrides.paint(this.ctx, playerAtlas, playerAtlas.PLAYER, x, y,
@@ -232,6 +225,7 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas) {
 
         function dispose() {
             disposed = true;
+            delete cells.DungeonCellRenderer.prototype.spriteOverrides;
             $(canvas).off("player_move.pixi", playerMove);
             $(canvas).off(".pixiTracks");
             $(document).off(".pixiTracks", travelInput);
@@ -477,6 +471,8 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas) {
             return {x: Math.floor((x-world.x)/(world.scale.x*owner.cell_width)),
                     y: Math.floor((y-world.y)/(world.scale.y*owner.cell_height))};
         }
+        // Inventory and inspection windows use their own DungeonCellRenderer.
+        cells.DungeonCellRenderer.prototype.spriteOverrides = overrides;
         return {draw, hit, clear, schedule, dispose, cellAt, get zoom() { return zoomLevels[zoomIndex]; }};
     };
 });
