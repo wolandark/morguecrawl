@@ -16,12 +16,16 @@ def test_shared_slot_and_custom_save():
         "dcss-web-trunk": "[slot full]",
         "seeded-web-trunk": "[Ada, a level 8 Deep Elf Wizard]",
         "custom": "[Older save <unknown>]",
-    }, disabled=lambda status: status == "[slot full]").decode()
+    }, slots={"dcss-web-trunk": [2], "bcrawl-web": [1]},
+        disabled=lambda status: status == "[slot full]").decode()
     assert "Saved characters" in html
     assert "Deep Elf Wizard" in html and "<dd>8</dd>" in html and "<dd>None</dd>" in html
     assert "Older save &lt;unknown&gt;" in html
     assert 'href="#play-seeded-web-trunk"' in html and 'href="#play-dcss-web-trunk"' not in html
     assert html.count('data-game_id="dcss-web-trunk"') == 1
     choices = html.split('<template id="new_game_editions">')[1].split('</template>')[0]
-    assert "Dungeon Crawl Stone Soup" in choices and "Slot full" in choices
-    assert 'href="#play-bcrawl-web"' in choices and "Seeded" not in choices
+    assert 'data-start-new="dcss-web-trunk"' in choices
+    assert 'data-start-new="bcrawl-web"' in choices
+    assert 'href="#play-dcss-web-trunk/slot/2"' in choices
+    assert 'href="#play-bcrawl-web/slot/1"' in choices
+    assert 'href="#play-bcrawl-web"' not in choices

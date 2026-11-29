@@ -40,3 +40,17 @@ def test_player_morgues(tmp_path):
     (tmp_path / own.replace(".cs", ".txt")).symlink_to(tmp_path / "Ada.txt")
     assert util.player_morgues(tmp_path, "Ada") == {
         own: str(tmp_path / own), "Ada.txt": str(tmp_path / "Ada.txt")}
+
+
+def test_character_slots(tmp_path):
+    root = tmp_path / "Ada"
+    original = tmp_path / "Ada.cs"
+    original.write_bytes(b"existing save")
+    first = util.new_character_slot(root)
+    second = util.new_character_slot(root)
+    assert first != second
+    (first / "Ada.cs").touch()
+    (second / "Bob.cs").touch()
+    (root / "3").symlink_to(first, target_is_directory=True)
+    assert util.character_slots(root, "Ada") == {1: first}
+    assert original.read_bytes() == b"existing save"

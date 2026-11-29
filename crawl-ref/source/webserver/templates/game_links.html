@@ -32,13 +32,21 @@
       <template id="new_game_editions">
         {% for id, title in choices %}
           {% set status = (save_info or {}).get(id) %}
-          {% if disabled(status) %}
-            <span class="edition-choice">{{ title }} <small>Slot full</small></span>
-          {% else %}
-            <a class="edition-choice" href="#play-{{ id }}">{{ title }}
-              <small>{{ "Continue" if id in saves else "Rejoin" if status == "[playing]" else "Play" }}</small>
-            </a>
-          {% end %}
+          <section class="edition-choice">
+            <header><strong>{{ title }}</strong>
+              <button type="button" data-start-new="{{ id }}" aria-label="Start new {{ title }} character">Start new</button>
+            </header>
+            {% if status and not disabled(status) %}
+              <div><span>{{ saves.get(id, "Original character") }}</span>
+                <a href="#play-{{ id }}">{{ "Rejoin" if status == "[playing]" else "Continue" }}</a>
+              </div>
+            {% end %}
+            {% for number in slots.get(id, []) %}
+              <div><span>Character {{ number }}</span>
+                <a href="#play-{{ id }}/slot/{{ number }}" aria-label="Continue {{ title }} character {{ number }}">Continue</a>
+              </div>
+            {% end %}
+          </section>
         {% end %}
       </template>
     {% end %}

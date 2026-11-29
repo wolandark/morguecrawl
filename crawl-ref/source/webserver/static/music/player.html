@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dungeon synth music controls</title>
+<style>
+body {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    background: #191e21;
+    color: #d9c8a8;
+    color-scheme: dark;
+    font: 12px Arial, sans-serif;
+    border-bottom: 1px solid #514a3d;
+}
+body a:link, body a:visited { color: inherit; font-weight: normal; text-underline-offset: 2px; }
+body select {
+    min-width: 0;
+    color: #ddd;
+    background: #24292b;
+    border: 1px solid #504d46;
+    font: inherit;
+}
+body audio { grid-column: 1 / -1; width: 100%; height: 30px; }
+body [role="status"] { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<a href="/static/music/CREDITS.txt" target="_blank" rel="noopener" aria-label="Dungeon synth music credits" title="Music credits and licenses">Dungeon synth</a>
+<select id="music_track" aria-label="Dungeon synth track">
+  <option value="/static/music/the-woodsman.ogg">The Woodsman — Some Weirdo</option>
+  <option value="/static/music/waystone-inn.ogg">Waystone Inn — Enkrez</option>
+</select>
+<audio controls preload="none" aria-label="Music playback"></audio>
+<span role="status" hidden></span>
+<script>
+"use strict";
+const audio = document.querySelector("audio");
+const track = document.querySelector("select");
+const statusMessage = document.querySelector("[role=status]");
+audio.volume = 0.3;
+audio.src = track.value;
+function loadTrack(play) {
+    statusMessage.hidden = true;
+    audio.src = track.value;
+    if (play) audio.play().catch(error => {
+        if (error.name === "NotAllowedError") {
+            statusMessage.textContent = "Press Play to continue.";
+            statusMessage.hidden = false;
+        }
+    });
+}
+track.onchange = () => loadTrack(!audio.paused);
+audio.onended = () => {
+    track.selectedIndex = (track.selectedIndex + 1) % track.length;
+    loadTrack(true);
+};
+audio.onerror = () => {
+    statusMessage.textContent = "This track could not be loaded. Choose another track to continue.";
+    statusMessage.hidden = false;
+};
+audio.onplaying = () => { statusMessage.hidden = true; };
+
+</script>
+</body>
+</html>

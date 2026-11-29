@@ -1422,8 +1422,12 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         return watching;
     }
 
-    function crawl_started()
+    function crawl_started(data)
     {
+        if (data.slot) {
+            current_hash = "#play-" + data.game_id + "/slot/" + data.slot;
+            history.replaceState(null, "", current_hash);
+        }
         playing = true;
         watching = false;
     }
@@ -1435,6 +1439,12 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         exit_reason = data.reason;
         exit_message = data.message;
         exit_dump = data.dump;
+    }
+
+    function launch_error(data)
+    {
+        location.hash = "#lobby";
+        window.alert(data.reason);
     }
 
     function hash_changed()
@@ -1454,9 +1464,10 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         }
         else if (play)
         {
-            var game_id = play[1];
+            const saved = play[1].match(/^(.+)\/slot\/(\d+)$/);
             send_message("play", {
-                game_id: game_id, morgue: pendingMorgue
+                game_id: saved ? saved[1] : play[1],
+                slot: saved ? Number(saved[2]) : undefined, morgue: pendingMorgue
             });
             pendingMorgue = undefined;
         }
@@ -1476,7 +1487,7 @@ function (exports, $, key_conversion, chat, comm, visuals) {
             choices.append(editions.content);
         $("#new_game_button").click(function () {
             show_dialog("#new_game");
-            $("#new_game_choices a, #new_game button").first().focus();
+            $("#new_game_choices button").first().focus();
         });
         $("#play_now .edit_rc_link").click(function (ev) {
             // $(this).data("game_id") will return a number for values like
@@ -1498,49 +1509,30 @@ function (exports, $, key_conversion, chat, comm, visuals) {
 
     function stop_music()
     {
-        const audio = document.querySelector("#game .dungeon-music audio");
-        if (audio) audio.pause();
+        const frame = document.querySelector("#game iframe.dungeon-music");
+        if (frame) {
+            const audio = frame.contentDocument?.querySelector("audio");
+            if (audio) audio.pause();
+            frame.remove();
+        }
     }
 
     function install_music()
     {
         const stats = document.querySelector("#right_column #stats");
-        const template = document.getElementById("dungeon_music_template");
-        if (!stats || !template) return;
-        const panel = template.content.firstElementChild.cloneNode(true);
-        const audio = panel.querySelector("audio");
-        const track = panel.querySelector("select");
-        const status = panel.querySelector("[role=status]");
-
-        audio.volume = 0.3;
-        audio.src = track.value;
-        function loadTrack(play) {
-            status.hidden = true;
-            audio.src = track.value;
-            if (play) audio.play().catch(error => {
-                if (error.name === "NotAllowedError") {
-                    status.textContent = "Press Play to continue.";
-                    status.hidden = false;
-                }
-            });
-        }
-        track.onchange = () => loadTrack(!audio.paused);
-        audio.onended = () => {
-            track.selectedIndex = (track.selectedIndex + 1) % track.length;
-            loadTrack(true);
+        if (!stats) return;
+        const frame = document.createElement("iframe");
+        frame.className = "dungeon-music";
+        frame.title = "Dungeon synth music controls";
+        frame.src = "/static/music/player.html";
+        frame.onload = function () {
+            const doc = frame.contentDocument;
+            if (!doc) return;
+            new doc.defaultView.ResizeObserver(() => {
+                frame.style.height = doc.body.offsetHeight + "px";
+            }).observe(doc.body);
         };
-        audio.onerror = () => {
-            status.textContent = "This track could not be loaded. Choose another track to continue.";
-            status.hidden = false;
-        };
-        audio.onplaying = () => { status.hidden = true; };
-        // Keep native playback shortcuts out of Crawl's document-level input handlers.
-        $(panel).on("keydown keypress keyup", function (event) {
-            if (event.target === track || [" ", "Enter", "Home", "End", "ArrowLeft", "ArrowRight",
-                "ArrowUp", "ArrowDown"].includes(event.key || event.originalEvent.key))
-                event.stopPropagation();
-        });
-        stats.after(panel);
+        stats.after(frame);
     }
 
     function receive_game_client(data)
@@ -1647,6 +1639,13 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         return true;
     }
 
+    // Some map controls cancel mousedown, which would otherwise leave the player focused.
+    document.addEventListener("pointerdown", function () {
+        const focused = document.activeElement;
+        if (focused && focused.matches("iframe.dungeon-music"))
+            document.getElementById("game").focus({preventScroll: true});
+    }, true);
+
     function bind_document_events()
     {
         $(document).on("keypress.client", handle_keypress);
@@ -1708,10 +1707,8 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         "watching_started": watching_started,
 
         "rcfile_contents": rcfile_contents,
-        "recovery_error": function (data) {
-            location.hash = "#lobby";
-            window.alert(data.reason);
-        },
+        "play_error": launch_error,
+        "recovery_error": launch_error,
         "game_sound": function (data) {
             if (!watching && /^[a-z]+_[0-9]{3}\.wav$/.test(data.file))
                 new Audio("/static/bcrawl-sounds/" + data.file).play().catch(() => {});
@@ -1743,7 +1740,19 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         });
 
         $(".hide_dialog").click(hide_dialog);
-        $("#new_game_choices").on("click", "a", hide_dialog);
+        $("#lobby > .floating_dialog").each(function () {
+            const dismiss = this.querySelector('[name="cancel"], .hide_dialog, input[value="OK"]');
+            if (!dismiss) return;
+            const header = $('<header class="dialog-heading">').prependTo(this);
+            header.append($(this).children("h2"));
+            $('<button type="button" class="dialog-close" aria-label="Close">×</button>')
+                .appendTo(header).on("click", () => dismiss.click());
+        });
+        $("#new_game_choices").on("click", "a", hide_dialog)
+            .on("click", "[data-start-new]", function () {
+                hide_dialog();
+                send_message("play", { game_id: this.dataset.startNew, slot: "new" });
+            });
 
         $("#login_form").bind("submit", login);
         $("#logout_link").bind("click", logout);

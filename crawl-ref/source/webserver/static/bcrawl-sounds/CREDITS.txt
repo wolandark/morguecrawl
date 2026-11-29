@@ -1,4 +1,15 @@
-Sound pack: Kenney Interface Sounds
-License: CC0 1.0 (public domain)
+WebTiles dungeon Foley
+License for all source recordings: CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+RPG Sound Pack by artisticdude (weapon swings, steel, inventory and creatures)
+https://opengameart.org/content/rpg-sound-pack
+Goblins Sound Pack by artisticdude (the cry cue)
+https://opengameart.org/content/goblins-sound-pack
+50 RPG sound effects by Kenney (leather, footsteps, doors, blade, coins and paper)
+https://opengameart.org/content/50-rpg-sound-effects
+
+The default cues are edited mixes of these packs. Legacy filenames from
+Kenney Interface Sounds remain available for custom sound mappings.
 https://kenney.nl/assets/interface-sounds
-Packaged via https://github.com/Calinou/kenney-interface-sounds
+Legacy pack distributed via https://github.com/Calinou/kenney-interface-sounds

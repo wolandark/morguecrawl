@@ -86,19 +86,16 @@ body {
 .game-menu-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #444; padding: 0 9px 9px; }
 #play_now .game-menu-heading h2 { padding: 0; border: 0; }
 #new_game_button { cursor: pointer; }
-#lobby #new_game .edition-choice {
+#new_game .edition-choice { padding: 12px 0; border-top: 1px solid #3c3c3c; }
+#new_game .edition-choice header, #new_game .edition-choice > div {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    padding: 12px 8px;
-    border-top: 1px solid #3c3c3c;
-    color: #dedbd4;
-    text-decoration: none;
 }
-#new_game a.edition-choice:hover { background: #292929; }
-#new_game a.edition-choice small { color: #a6bf8b; }
-#new_game span.edition-choice small { color: #999; }
+#new_game .edition-choice > div { margin-top: 10px; color: #aaa; font-size: 12px; }
+#new_game .edition-choice strong { font-weight: normal; }
+#lobby #new_game .edition-choice a { color: #a6bf8b; }
 .game-menu { margin: 0; padding: 0; list-style: none; }
 
 .game-row {
@@ -342,8 +339,18 @@ body {
     font: 13px/1.45 Arial, sans-serif;
 }
 #lobby .floating_dialog:focus, #rc_title:focus { outline: none; }
+#lobby .dialog-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    background: #202020;
+}
 #lobby .floating_dialog h2 {
-    margin: 0 0 18px;
+    margin: 0;
     color: #dedbd4;
     font: normal 25px Georgia, serif;
 }
@@ -374,6 +381,13 @@ body {
     cursor: pointer;
 }
 #lobby .floating_dialog :is(button, .button):hover { border-color: #666; background: #383838; }
+#lobby .floating_dialog .dialog-close {
+    flex: 0 0 32px;
+    height: 32px;
+    margin-left: auto;
+    padding: 0;
+    font: 22px/1 Arial, sans-serif;
+}
 #lobby .floating_dialog :is(input, select, textarea):focus-visible { outline: 2px solid #a6bf8b; outline-offset: 2px; }
 #lobby .floating_dialog .dialog-actions {
     display: flex;
@@ -447,28 +461,7 @@ body {
     text-align: right;
 }
 
-.dungeon-music {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 6px 10px;
-    padding: 8px 10px;
-    background: #191e21;
-    color: #d9c8a8;
-    color-scheme: dark;
-    font: 12px Arial, sans-serif;
-    border-bottom: 1px solid #514a3d;
-}
-.dungeon-music a:link, .dungeon-music a:visited { color: inherit; font-weight: normal; text-underline-offset: 2px; }
-.dungeon-music select {
-    min-width: 0;
-    color: #ddd;
-    background: #24292b;
-    border: 1px solid #504d46;
-    font: inherit;
-}
-.dungeon-music audio { grid-column: 1 / -1; width: 100%; height: 30px; }
-.dungeon-music [role="status"] { grid-column: 1 / -1; }
+.dungeon-music { display: block; width: 100%; height: 72px; border: 0; }
 
 #chat {
     background: rgba(0, 0, 0, 0.85);

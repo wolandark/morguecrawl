@@ -100,6 +100,7 @@ def watch_socket_dirs():
 class CrawlProcessHandlerBase(object):
     def __init__(self, game_params, username, logger):
         self.recovery = None
+        self.character_dir = None
         self.game_params = game_params
         self.username = username
         self.logger = logging.LoggerAdapter(logger, {})
@@ -930,6 +931,8 @@ class CrawlProcessHandler(CrawlProcessHandlerBase):
                                     "-await-connection"]
 
         env = dict(game.templated("env", username=self.username, default={}))
+        if self.character_dir:
+            env["CRAWL_WEB_SAVE_DIR"] = str(self.character_dir)
         if self.recovery:
             if game.get("recovery_engine") == "bcrawl":
                 call += ["-resurrect" if self.recovery.endswith(".cs") else "-rebuild", self.recovery]

@@ -625,6 +625,11 @@ bool check_mkdir(const string &whatdir, string *dir, bool silent)
 static string _get_savefile_directory()
 {
     string dir = catpath(Options.save_dir, crawl_state.game_savedir_path());
+#ifdef USE_TILE_WEB
+    // WebTiles can keep another character under the same login and RC file.
+    if (const char *slot = getenv("CRAWL_WEB_SAVE_DIR"))
+        dir = catpath(slot, crawl_state.game_savedir_path());
+#endif
     check_mkdir("Save directory", &dir, false);
     if (dir.empty())
         dir = ".";

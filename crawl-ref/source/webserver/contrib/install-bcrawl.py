@@ -17,7 +17,7 @@ build = source / ".bcrawl-web"
 game = build / "crawl-ref/source"
 state = source / "rcs/bcrawl"
 patches = [Path(__file__).with_name(name).resolve() for name in
-           ("bcrawl-web.patch", "bcrawl-pixi.patch", "bcrawl-visuals.patch", "bcrawl-panes.patch")]
+           ("bcrawl-web.patch", "bcrawl-pixi.patch", "bcrawl-visuals.patch", "bcrawl-panes.patch", "bcrawl-save-slots.patch")]
 
 def git(*arguments, cwd=build, check=True):
     return subprocess.run(["git", *arguments], cwd=cwd, check=check,

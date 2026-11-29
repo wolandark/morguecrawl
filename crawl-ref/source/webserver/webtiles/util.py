@@ -398,3 +398,29 @@ def player_morgues(directory, username):
                     and not path.is_symlink() and path.is_file()):
                 result[path.name] = str(path.resolve())
     return result
+
+
+def character_slots(root, username):
+    """List occupied slots only. Cancelled and dead characters have no .cs file."""
+    occupied = {}
+    if root.is_dir():
+        for directory in root.iterdir():
+            if re.fullmatch(r"[1-9][0-9]{0,8}", directory.name) and not directory.is_symlink():
+                save = directory / (username + ".cs")
+                if not save.is_symlink() and save.is_file():
+                    occupied[int(directory.name)] = directory
+    return occupied
+
+
+def new_character_slot(root):
+    root.mkdir(parents=True, exist_ok=True)
+    number = max((int(p.name) for p in root.iterdir()
+                  if re.fullmatch(r"[1-9][0-9]{0,8}", p.name)), default=0) + 1
+    while number <= 999999999:
+        try:
+            directory = root / str(number)
+            directory.mkdir()
+            return directory
+        except FileExistsError:
+            number += 1
+    raise ValueError("All character slots are in use.")

@@ -237,7 +237,7 @@
       <div id="play_now"></div>
       <div id="new_game" class="floating_dialog" role="dialog" aria-labelledby="new_game_title" style="display: none;">
         <h2 id="new_game_title">New game</h2>
-        <p>Choose an edition. If you have a character in its save slot, play resumes there.</p>
+        <p>Start a separate character or continue a saved one.</p>
         <div id="new_game_choices"></div>
         <div class="dialog-actions"><button class="hide_dialog" type="button">Cancel</button></div>
       </div>
@@ -292,20 +292,9 @@
       <div id="footer">{% include footer.html %}</div>
     </div>
 
-    <div id="game">
+    <div id="game" tabindex="-1">
       <div id="crt" style="display: none;"></div>
     </div>
-    <template id="dungeon_music_template">
-      <section class="dungeon-music" aria-label="Dungeon synth music">
-        <a href="/static/music/CREDITS.txt" target="_blank" rel="noopener" aria-label="Dungeon synth music credits" title="Music credits and licenses">Dungeon synth</a>
-        <select id="music_track" aria-label="Dungeon synth track">
-          <option value="/static/music/the-woodsman.ogg">The Woodsman — Some Weirdo</option>
-          <option value="/static/music/waystone-inn.ogg">Waystone Inn — Enkrez</option>
-        </select>
-        <audio controls preload="none" aria-label="Music playback"></audio>
-        <span role="status" hidden></span>
-      </section>
-    </template>
 
     <div id="loader">
       <div id="loader_center">

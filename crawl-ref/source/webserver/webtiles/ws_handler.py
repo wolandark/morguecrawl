@@ -629,12 +629,21 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                 # comprehension, but before that we need to manually keep
                 # the order
                 games = collections.OrderedDict()
+                slots = {}
+                save_info = dict(self.save_info)
                 for g in config.games:
                     if self.game_id_allowed(g):
                         games[g] = config.games[g].templated_dict(self.username)
+                        if games[g].get("recovery_engine") in ("dcss", "bcrawl"):
+                            slots[g] = sorted(util.character_slots(self.slot_root(g), self.username), reverse=True)
+                        # The installed bcrawl fork stores its main save here and lacks -save-json.
+                        if games[g].get("recovery_engine") == "bcrawl":
+                            primary = Path(games[g]["rcfile_path"]) / "saves" / (self.username + ".cs")
+                            if primary.is_file() and not save_info.get(g):
+                                save_info[g] = "[%s]" % self.username
                 play_html = to_unicode(self.render_string("game_links.html",
                                                   games = games,
-                                                  save_info = self.save_info,
+                                                  save_info = save_info, slots = slots,
                                                   disabled = disable_check))
                 self.send_message("set_game_links", content = play_html)
             except:
@@ -754,7 +763,11 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         directory = Path(config.game_param(game_id, "morgue_path", username=self.username))
         return util.player_morgues(directory, self.username)
 
-    def start_crawl(self, game_id, morgue=None):
+    def slot_root(self, game_id):
+        rc_dir = config.game_param(game_id, "rcfile_path", username=self.username)
+        return Path(rc_dir).resolve() / "characters" / game_id / self.username
+
+    def start_crawl(self, game_id, morgue=None, slot=None):
         if config.get('dgl_mode') and game_id not in config.games:
             self.go_lobby()
             return
@@ -797,6 +810,25 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         from webtiles import process_handler
 
         if config.get('dgl_mode'):
+            character_dir = None
+            for other in sockets:
+                proc = other.process
+                if (proc and other.username == self.username and (slot is not None or proc.character_dir)
+                        and proc.config_path("inprogress_path") == config.game_param(game_id, "inprogress_path", username=self.username)):
+                    self.send_message("play_error", reason="Save and exit the running character before opening another one.")
+                    return
+            if slot is not None:
+                if recovery or config.games[game_id].get("recovery_engine") not in ("dcss", "bcrawl"):
+                    self.send_message("play_error", reason="Character slots are unavailable for this game.")
+                    return
+                root = self.slot_root(game_id)
+                if slot == "new":
+                    character_dir = util.new_character_slot(root)
+                elif type(slot) is int:
+                    character_dir = util.character_slots(root, self.username).get(slot)
+                if character_dir is None:
+                    self.send_message("play_error", reason="This saved character is no longer available.")
+                    return
             if recovery and any(p.username == self.username and p.game_params.id == game_id
                                 for p in process_handler.processes.values()):
                 self.send_message("recovery_error", reason="This character is already playing.")
@@ -804,6 +836,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
             self.process = process_handler.CrawlProcessHandler(
                             config.games[game_id], self.username, self.logger)
             self.process.recovery = recovery
+            self.process.character_dir = character_dir
         else:
             self.process = process_handler.DGLLessCrawlProcessHandler(self.logger)
 
@@ -824,7 +857,10 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                 # lobby should be handled in exit callback
                 return
 
-            self.send_message("game_started")
+            if self.process.character_dir:
+                self.send_message("game_started", game_id=game_id, slot=int(self.process.character_dir.name))
+            else:
+                self.send_message("game_started")
             self.restore_blocklist()
             self.process.handle_notification(self.process.username,
                             "'/help' to see available chat commands")
