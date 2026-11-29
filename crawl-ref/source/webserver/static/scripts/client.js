@@ -1071,6 +1071,7 @@ function (exports, $, key_conversion, chat, comm, visuals) {
     function connection_closed(data)
     {
         var msg = data.reason;
+        stop_music();
         set_layer("crt");
         hide_dialog();
         chat.reset_visibility(false);
@@ -1116,6 +1117,7 @@ function (exports, $, key_conversion, chat, comm, visuals) {
     {
         document.title = "WebTiles - Dungeon Crawl Stone Soup";
 
+        stop_music();
         hide_dialog();
 
         $(document).trigger("game_cleanup");
@@ -1494,6 +1496,53 @@ function (exports, $, key_conversion, chat, comm, visuals) {
             loaded_modules.push(map.id);
     }
 
+    function stop_music()
+    {
+        const audio = document.querySelector("#game .dungeon-music audio");
+        if (audio) audio.pause();
+    }
+
+    function install_music()
+    {
+        const stats = document.querySelector("#right_column #stats");
+        const template = document.getElementById("dungeon_music_template");
+        if (!stats || !template) return;
+        const panel = template.content.firstElementChild.cloneNode(true);
+        const audio = panel.querySelector("audio");
+        const track = panel.querySelector("select");
+        const status = panel.querySelector("[role=status]");
+
+        audio.volume = 0.3;
+        audio.src = track.value;
+        function loadTrack(play) {
+            status.hidden = true;
+            audio.src = track.value;
+            if (play) audio.play().catch(error => {
+                if (error.name === "NotAllowedError") {
+                    status.textContent = "Press Play to continue.";
+                    status.hidden = false;
+                }
+            });
+        }
+        track.onchange = () => loadTrack(!audio.paused);
+        audio.onended = () => {
+            track.selectedIndex = (track.selectedIndex + 1) % track.length;
+            loadTrack(true);
+        };
+        audio.onerror = () => {
+            status.textContent = "This track could not be loaded. Choose another track to continue.";
+            status.hidden = false;
+        };
+        audio.onplaying = () => { status.hidden = true; };
+        // Keep native playback shortcuts out of Crawl's document-level input handlers.
+        $(panel).on("keydown keypress keyup", function (event) {
+            if (event.target === track || [" ", "Enter", "Home", "End", "ArrowLeft", "ArrowRight",
+                "ArrowUp", "ArrowDown"].includes(event.key || event.originalEvent.key))
+                event.stopPropagation();
+        });
+        stats.after(panel);
+    }
+
     function receive_game_client(data)
     {
         if (game_version == null || data["version"] != game_version)
@@ -1509,7 +1558,9 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         inhibit_messages();
         show_loading_screen();
         delete window.game_loading;
+        stop_music();
         $("#game").html(data.content);
+        install_music();
         if (data.content.indexOf("game_loading") === -1)
         {
             // old version, uninhibit can happen too early

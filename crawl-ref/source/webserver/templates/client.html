@@ -3,14 +3,15 @@
   <head>
     <title>WebTiles - Dungeon Crawl Stone Soup</title>
     <link rel="icon" href="/static/stone_soup_icon-32x32.png" type="image/png">
+    {% from os.path import join %}
+    {% from tornado.web import StaticFileHandler %}
     <script type="text/javascript">
       {% set fail_safe_game_version = globals().get('game_version', '') %}
       var socket_server = "{{ socket_server }}";
       var game_version = "{{ fail_safe_game_version }}";
+      var require = {paths: {client: "/static/scripts/client.js?v={{ StaticFileHandler.get_content_version(join(config.get('static_path'), 'scripts/client.js')) }}"}};
     </script>
     <script src="{{ static_url("scripts/contrib/require.js") }}" data-main="/static/scripts/app"></script>
-    {% from os.path import join %}
-    {% from tornado.web import StaticFileHandler %}
     {# The lobby template reloads live, while Tornado caches static_url hashes until restart. #}
     {% set style_version = StaticFileHandler.get_content_version(join(config.get("static_path"), "style.css")) %}
     <link rel="stylesheet" type="text/css" href="{{ static_url("style.css", include_version=False) }}?v={{ style_version }}">
@@ -294,6 +295,17 @@
     <div id="game">
       <div id="crt" style="display: none;"></div>
     </div>
+    <template id="dungeon_music_template">
+      <section class="dungeon-music" aria-label="Dungeon synth music">
+        <a href="/static/music/CREDITS.txt" target="_blank" rel="noopener" aria-label="Dungeon synth music credits" title="Music credits and licenses">Dungeon synth</a>
+        <select id="music_track" aria-label="Dungeon synth track">
+          <option value="/static/music/the-woodsman.ogg">The Woodsman — Some Weirdo</option>
+          <option value="/static/music/waystone-inn.ogg">Waystone Inn — Enkrez</option>
+        </select>
+        <audio controls preload="none" aria-label="Music playback"></audio>
+        <span role="status" hidden></span>
+      </section>
+    </template>
 
     <div id="loader">
       <div id="loader_center">
