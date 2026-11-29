@@ -36,7 +36,7 @@ body {
     color: #cecece;
 }
 
-#lobby > .login_placeholder, #banner, #play_now, #lobby_body {
+#lobby > .login_placeholder, .lobby-heading, #play_now, #lobby_body {
     max-width: 800px;
     margin-inline: auto;
     font: 13px Arial, sans-serif;
@@ -58,6 +58,10 @@ body {
 #login_message > span { color: #ccc; }
 #lobby #login a, #play_now .edit_rc_link { color: #aaa; font-weight: normal; }
 #lobby #login a:hover, #play_now .edit_rc_link:hover { color: #eee; }
+
+.lobby-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.lobby-ambience { background: transparent; color: #aaa; border: 1px solid #454545; padding: 5px 10px; margin-bottom: 12px; cursor: pointer; font: 12px Arial, sans-serif; }
+.lobby-ambience[aria-pressed="true"] { color: #bbd29f; }
 
 #banner h1 {
     display: flex;

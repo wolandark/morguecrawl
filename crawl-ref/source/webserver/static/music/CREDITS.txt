@@ -7,3 +7,7 @@ Waystone Inn — Enkrez (published by Esiltir)
 https://opengameart.org/content/waystone-inn
 Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
 Converted from the author's WAV to Ogg Vorbis for WebTiles.
+
+Lobby and Dungeon ambience — original procedural soundscapes for this fork.
+Synthesized entirely from oscillators, filtered noise and seeded room responses.
+Generator and presets: tools/audio/render.py

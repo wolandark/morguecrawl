@@ -1,7 +1,7 @@
-define(["exports", "jquery", "key_conversion", "chat", "comm", "visuals",
+define(["exports", "jquery", "key_conversion", "chat", "comm", "visuals", "ambience",
         "contrib/jquery.cookie", "contrib/jquery.tablesorter",
         "contrib/jquery.waitforimages", "contrib/inflate"],
-function (exports, $, key_conversion, chat, comm, visuals) {
+function (exports, $, key_conversion, chat, comm, visuals, ambience) {
 
     // Need to keep this global for backwards compatibility :(
     window.current_layer = "crt";
@@ -48,6 +48,8 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         }
         else
         {
+            if (msg.msg === "player" && msg.place !== undefined)
+                ambience.setRoom(msg.place === "Dungeon" ? "dungeon" : null);
             comm.handle_message(msg);
         }
     }
@@ -191,6 +193,8 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         });
         $('meta[name="viewport"]').attr("content", layer == "lobby"
             ? "width=device-width, initial-scale=1.0" : "width=860, initial-scale=1.0");
+        if (layer === "lobby") ambience.setRoom("lobby");
+        else if (current_layer === "lobby") ambience.setRoom(null);
         current_layer = layer;
 
         chat.reset_visibility(in_game());
@@ -1071,6 +1075,7 @@ function (exports, $, key_conversion, chat, comm, visuals) {
     function connection_closed(data)
     {
         var msg = data.reason;
+        ambience.setRoom(null);
         stop_music();
         set_layer("crt");
         hide_dialog();
@@ -1513,6 +1518,7 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         if (frame) {
             const audio = frame.contentDocument?.querySelector("audio");
             if (audio) audio.pause();
+            ambience.unbind(frame.contentDocument?.querySelector("#ambient-toggle"));
             frame.remove();
         }
     }
@@ -1528,6 +1534,8 @@ function (exports, $, key_conversion, chat, comm, visuals) {
         frame.onload = function () {
             const doc = frame.contentDocument;
             if (!doc) return;
+            const toggle = doc.querySelector("#ambient-toggle");
+            if (toggle) ambience.bind(toggle, doc.querySelector("audio"));
             new doc.defaultView.ResizeObserver(() => {
                 frame.style.height = doc.body.offsetHeight + "px";
             }).observe(doc.body);
@@ -1723,6 +1731,7 @@ function (exports, $, key_conversion, chat, comm, visuals) {
 
     $(document).ready(function () {
         bind_document_events();
+        ambience.bind(document.querySelector(".lobby-ambience"));
 
         $(window).resize(function (ev) {
             do_layout();
@@ -1900,6 +1909,7 @@ function (exports, $, key_conversion, chat, comm, visuals) {
 
             socket.onclose = function (ev)
             {
+                ambience.setRoom(null);
                 if (!showing_close_message)
                 {
                     set_layer("crt");

@@ -7,7 +7,7 @@
 body {
     margin: 0;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 6px 10px;
     padding: 8px 10px;
@@ -18,7 +18,7 @@ body {
     border-bottom: 1px solid #514a3d;
 }
 body a:link, body a:visited { color: inherit; font-weight: normal; text-underline-offset: 2px; }
-body select {
+body select, body button {
     min-width: 0;
     color: #ddd;
     background: #24292b;
@@ -35,6 +35,7 @@ body [role="status"] { grid-column: 1 / -1; }
   <option value="/static/music/the-woodsman.ogg">The Woodsman — Some Weirdo</option>
   <option value="/static/music/waystone-inn.ogg">Waystone Inn — Enkrez</option>
 </select>
+<button id="ambient-toggle" type="button" hidden></button>
 <audio controls preload="none" aria-label="Music playback"></audio>
 <span role="status" hidden></span>
 <script>
