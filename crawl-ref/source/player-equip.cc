@@ -1582,7 +1582,7 @@ void equip_item(equipment_slot slot, int item_slot, bool msg, bool skip_effects)
 
     const unsigned int old_talents = your_talents().size();
 
-#ifdef USE_SOUND
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
     if (is_weapon(item))
         parse_sound(WIELD_WEAPON_SOUND);
     else if (item.base_type == OBJ_ARMOUR)
@@ -1626,7 +1626,7 @@ bool unequip_item(item_def& item, bool msg, bool skip_effects,
     const unsigned int old_talents = your_talents().size();
 #endif
 
-#ifdef USE_SOUND
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
     parse_sound(item.base_type == OBJ_JEWELLERY
                                         ? REMOVE_JEWELLERY_SOUND :
                     is_weapon(item) ? WIELD_NOTHING_SOUND

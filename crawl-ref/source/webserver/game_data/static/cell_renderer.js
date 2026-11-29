@@ -80,19 +80,6 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
         return $.toJSON(o);
     }
 
-    const cloakHoods = new Map([
-        [tileinfo_player.CLOAK_RED, tileinfo_player.HELM_HOOD_RED],
-        [tileinfo_player.CLOAK_BLUE, tileinfo_player.HELM_HOOD_CYAN],
-        [tileinfo_player.CLOAK_MAGENTA, tileinfo_player.HELM_HOOD_PURPLE],
-        [tileinfo_player.CLOAK_YELLOW, tileinfo_player.HELM_HOOD_YBROWN],
-        [tileinfo_player.CLOAK_BLACK, tileinfo_player.HELM_HOOD_BLACK2],
-        [tileinfo_player.CLOAK_GRAY, tileinfo_player.HELM_HOOD_GRAY],
-        [tileinfo_player.CLOAK_LBROWN, tileinfo_player.HELM_HOOD_YBROWN],
-        [tileinfo_player.CLOAK_GREEN, tileinfo_player.HELM_HOOD_GREEN],
-        [tileinfo_player.CLOAK_CYAN, tileinfo_player.HELM_HOOD_CYAN],
-        [tileinfo_player.CLOAK_WHITE, tileinfo_player.HELM_HOOD_WHITE2]
-    ]);
-
     $.extend(DungeonCellRenderer.prototype, {
         init: function(element)
         {
@@ -102,26 +89,7 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
 
         player_doll: function(doll)
         {
-            if (!this.spriteOverrides) return doll;
-            if (!doll?.length) return [[tileinfo_player.PLAYER, 32]];
-            if (!doll.some(([tile]) => tile >= tileinfo_player.BASE_MINOTAUR && tile <= tileinfo_player.MINOTAUR_3))
-                return doll;
-
-            const horns = doll.findIndex(([tile]) => tile >= tileinfo_player.HELM_HORNS1 && tile <= tileinfo_player.HELM_HORNS3);
-            if (horns >= 0) {
-                const cape = doll.find(([tile]) => cloakHoods.has(tile));
-                if (!cape) return doll;
-                // The hood sits behind the horns and takes the cloak colour.
-                return [...doll.slice(0, horns), [cloakHoods.get(cape[0]), doll[horns][1]],
-                        ...doll.slice(horns)];
-            }
-
-            // Equipped headwear occupies the server's horn layer.
-            const hood = doll.findIndex(([tile]) => tile >= tileinfo_player.HELM_HOOD_GRAY
-                && tile <= tileinfo_player.HELM_HOOD_ASSASSIN && tile !== tileinfo_player.HELM_MASK_NINJA_BLACK);
-            if (hood < 0) return doll;
-            return [...doll.slice(0, hood + 1), [tileinfo_player.HELM_HORNS2, doll[hood][1]],
-                    ...doll.slice(hood + 1)];
+            return this.spriteOverrides ? this.spriteOverrides.playerDoll(doll) : doll;
         },
 
         set_cell_size: function(w, h)

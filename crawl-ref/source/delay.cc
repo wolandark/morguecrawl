@@ -757,7 +757,7 @@ void EquipOffDelay::finish()
 
 void MemoriseDelay::finish()
 {
-#ifdef USE_SOUND
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
     parse_sound(MEMORISE_SPELL_SOUND);
 #endif
     mpr("You finish memorising.");

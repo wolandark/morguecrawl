@@ -1,0 +1,510 @@
+diff --git a/crawl-ref/source/cmd-keys.h b/crawl-ref/source/cmd-keys.h
+index bc2c6a0..50b9ce4 100644
+--- a/crawl-ref/source/cmd-keys.h
++++ b/crawl-ref/source/cmd-keys.h
+@@ -388,7 +388,7 @@
+ {'=' - SDLK_a + 1, CMD_MAP_ZOOM_IN},
+ {'+' - SDLK_a + 1, CMD_MAP_ZOOM_IN},
+ {'-' - SDLK_a + 1, CMD_MAP_ZOOM_OUT},
+-#else
++#elif !defined(USE_TILE_WEB)
+ // Console zoom: numpad +/- ( = and + are already used for inventory/explore)
+ {CK_NUMPAD_PLUS, CMD_ZOOM_IN},
+ {CK_NUMPAD_MINUS, CMD_ZOOM_OUT},
+diff --git a/crawl-ref/source/delay.cc b/crawl-ref/source/delay.cc
+index 44ebfa0..91d6a1c 100644
+--- a/crawl-ref/source/delay.cc
++++ b/crawl-ref/source/delay.cc
+@@ -707,7 +707,7 @@ void JewelleryOnDelay::finish()
+             return;
+     }
+ 
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+     parse_sound(WEAR_JEWELLERY_SOUND);
+ #endif
+     puton_ring(jewellery.link, false, false);
+@@ -723,7 +723,7 @@ void ArmourOnDelay::finish()
+ 
+     const equipment_type eq_slot = get_armour_slot(armour);
+ 
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+     parse_sound(EQUIP_ARMOUR_SOUND);
+ #endif
+     mprf("You finish putting on %s.", armour.name(DESC_YOUR).c_str());
+@@ -743,7 +743,7 @@ void ArmourOffDelay::finish()
+     const equipment_type slot = get_armour_slot(armour);
+     ASSERT(you.equip[slot] == armour.link);
+ 
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+     parse_sound(DEQUIP_ARMOUR_SOUND);
+ #endif
+     mprf("You finish taking off %s.", armour.name(DESC_YOUR).c_str());
+@@ -752,7 +752,7 @@ void ArmourOffDelay::finish()
+ 
+ void MemoriseDelay::finish()
+ {
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+     parse_sound(MEMORISE_SPELL_SOUND);
+ #endif
+     mpr("You finish memorising.");
+diff --git a/crawl-ref/source/end.cc b/crawl-ref/source/end.cc
+index 4f1ee7c..d604fec 100644
+--- a/crawl-ref/source/end.cc
++++ b/crawl-ref/source/end.cc
+@@ -6,6 +6,7 @@
+ #include "AppHdr.h"
+ 
+ #include "end.h"
++#include "morgue-rebuild.h"
+ 
+ #include <cerrno>
+ #include <fstream>
+@@ -322,15 +323,9 @@ NORETURN void end_game(scorefile_entry &se)
+     if (!non_death && !crawl_state.game_is_tutorial() && !you.wizard)
+         save_ghosts(ghost_demon::find_ghosts());
+ 
+-    for (auto &item : you.inv)
+-        if (item.defined() && item_type_unknown(item))
+-            add_inscription(item, "unknown");
+-
+-    identify_inventory();
+-
+     // Keep a copy of the save next to the morgue so the game can be
+     // continued from the moment of death with `crawl -resurrect <morgue>`.
+-    if (!non_death && you.save && !crawl_state.disables[DIS_SAVE_CHECKPOINTS])
++    if (Options.morgue_snapshots && !non_death && you.save && !crawl_state.disables[DIS_SAVE_CHECKPOINTS])
+     {
+         you.pending_revival = true;
+         you.death_escape_revival = true;
+@@ -342,11 +337,16 @@ NORETURN void end_game(scorefile_entry &se)
+         const string snap = morgue_directory()
+                           + morgue_name(you.your_name, se.get_death_time())
+                           + SAVE_SUFFIX;
+-        ifstream in(get_savedir_filename(you.your_name).c_str(), ios::binary);
+-        ofstream out(snap.c_str(), ios::binary);
+-        out << in.rdbuf();
++        if (!copy_morgue_save(get_savedir_filename(you.your_name), snap))
++            mpr("Could not write the death snapshot.");
+     }
+ 
++    for (auto &item : you.inv)
++        if (item.defined() && item_type_unknown(item))
++            add_inscription(item, "unknown");
++
++    identify_inventory();
++
+     _delete_files();
+ 
+     // death message
+diff --git a/crawl-ref/source/initfile.cc b/crawl-ref/source/initfile.cc
+index 4d0fd5d..fa91bc3 100644
+--- a/crawl-ref/source/initfile.cc
++++ b/crawl-ref/source/initfile.cc
+@@ -227,6 +227,9 @@ const vector<GameOption*> game_options::build_options_list()
+         new BoolGameOption(SIMPLE_NAME(arena_list_eq), false),
+         new BoolGameOption(SIMPLE_NAME(default_manual_training), false),
+         new BoolGameOption(SIMPLE_NAME(one_SDL_sound_channel), false),
++        new BoolGameOption(SIMPLE_NAME(death_escape), true),
++        new BoolGameOption(SIMPLE_NAME(morgue_snapshots), true),
++        new BoolGameOption(SIMPLE_NAME(webtiles_map_zoom), true),
+         new BoolGameOption(SIMPLE_NAME(sounds_on), true),
+         new ColourGameOption(SIMPLE_NAME(tc_reachable), BLUE),
+         new ColourGameOption(SIMPLE_NAME(tc_excluded), LIGHTMAGENTA),
+@@ -1582,6 +1585,9 @@ static const char* config_defaults[] =
+     "defaults/glyph_colours.txt",
+     "defaults/messages.txt",
+     "defaults/misc.txt",
++#ifdef USE_TILE_WEB
++    "defaults/webtiles-sounds.txt",
++#endif
+ };
+ 
+ void read_init_file(bool runscript)
+@@ -4524,6 +4530,7 @@ void game_options::write_webtiles_options(const string& name)
+     tiles.json_write_int("tile_cell_pixels", Options.tile_cell_pixels);
+     tiles.json_write_int("tile_viewport_scale", Options.tile_viewport_scale);
+     tiles.json_write_int("tile_map_scale", Options.tile_map_scale);
++    tiles.json_write_bool("webtiles_map_zoom", webtiles_map_zoom);
+     tiles.json_write_bool("tile_filter_scaling", Options.tile_filter_scaling);
+     tiles.json_write_bool("tile_water_anim", Options.tile_water_anim);
+     tiles.json_write_bool("tile_misc_anim", Options.tile_misc_anim);
+diff --git a/crawl-ref/source/item-use.cc b/crawl-ref/source/item-use.cc
+index 71b8594..8a4f320 100644
+--- a/crawl-ref/source/item-use.cc
++++ b/crawl-ref/source/item-use.cc
+@@ -527,7 +527,7 @@ bool wield_weapon(bool auto_wield, int slot, bool show_weff_messages,
+ 
+             if (show_unwield_msg)
+             {
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+                 parse_sound(WIELD_NOTHING_SOUND);
+ #endif
+                 canned_msg(MSG_EMPTY_HANDED_NOW);
+@@ -597,7 +597,7 @@ bool wield_weapon(bool auto_wield, int slot, bool show_weff_messages,
+ 
+     if (show_wield_msg)
+     {
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+         parse_sound(WIELD_WEAPON_SOUND);
+ #endif
+         mprf_nocap("%s", new_wpn.name(DESC_INVENTORY_EQUIP).c_str());
+@@ -2027,7 +2027,7 @@ bool remove_ring(int slot, bool announce)
+     if (!_safe_to_remove_or_wear(you.inv[ring_wear_2], true))
+         return false;
+ 
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+     parse_sound(REMOVE_JEWELLERY_SOUND);
+ #endif
+     mprf("You remove %s.", you.inv[ring_wear_2].name(DESC_YOUR).c_str());
+diff --git a/crawl-ref/source/items.cc b/crawl-ref/source/items.cc
+index 29e9b91..421ae07 100644
+--- a/crawl-ref/source/items.cc
++++ b/crawl-ref/source/items.cc
+@@ -1987,7 +1987,7 @@ static bool _merge_stackable_item_into_inv(const item_def &it, int quant_got,
+ 
+         if (!quiet)
+         {
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+             parse_sound(PICKUP_SOUND);
+ #endif
+             mprf_nocap("%s (gained %d)",
+@@ -2026,7 +2026,7 @@ static bool _merge_wand_charges(const item_def &it, int &inv_slot, bool quiet)
+ 
+         if (!quiet)
+         {
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+             parse_sound(PICKUP_SOUND);
+ #endif
+             mprf_nocap("%s (gained %d charge%s)",
+@@ -2166,7 +2166,7 @@ static int _place_item_in_free_slot(item_def &it, int quant_got,
+         return newitem->link;
+     else if (!quiet)
+     {
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+         parse_sound(PICKUP_SOUND);
+ #endif
+         mprf_nocap("%s", menu_colour_item_name(item, DESC_INVENTORY).c_str());
+diff --git a/crawl-ref/source/main.cc b/crawl-ref/source/main.cc
+index d03b794..cfecaa0 100644
+--- a/crawl-ref/source/main.cc
++++ b/crawl-ref/source/main.cc
+@@ -991,6 +991,8 @@ static void _input()
+         {
+             mpr("You narrowly escape death!");
+             you.death_escape_revival = false;
++            if (you.hunger <= 0 && !you_foodless())
++                set_hunger(HUNGER_DEFAULT, true);
+             bring_to_safety();
+             redraw_screen();
+             set_hp(you.hp_max);
+diff --git a/crawl-ref/source/message.cc b/crawl-ref/source/message.cc
+index 3583a93..9491ce4 100644
+--- a/crawl-ref/source/message.cc
++++ b/crawl-ref/source/message.cc
+@@ -789,7 +789,7 @@ public:
+             // However, it should only print one message at a time when it really
+             // needs to, i.e. an sound that interrupts the game. Otherwise it is
+             // more efficent to print text together.
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+             play_sound(check_sound_patterns(orig_full_text));
+ #endif
+     }
+diff --git a/crawl-ref/source/morgue-rebuild.cc b/crawl-ref/source/morgue-rebuild.cc
+index edec6a8..f293881 100644
+--- a/crawl-ref/source/morgue-rebuild.cc
++++ b/crawl-ref/source/morgue-rebuild.cc
+@@ -10,6 +10,7 @@
+ #include "AppHdr.h"
+ 
+ #include "morgue-rebuild.h"
++#include "syscalls.h"
+ 
+ #include <fstream>
+ #include <regex>
+@@ -148,6 +149,8 @@ void morgue_rebuild_prepare(const string &path, newgame_def &choice)
+     if (save_exists(get_save_filename(_info.name)))
+         end(1, false, "A save for %s already exists.", _info.name.c_str());
+ 
++    if (!choice.name.empty() && choice.name != _info.name)
++        end(1, false, "Morgue belongs to another character.");
+     choice.name = _info.name;
+     choice.species = _info.species;
+     choice.job = _info.job;
+@@ -285,7 +288,7 @@ void morgue_rebuild_apply()
+     if (r.xl < 27)
+     {
+         you.experience = exp_needed(r.xl)
+-            + (exp_needed(r.xl + 1) - exp_needed(r.xl)) * r.next_pct / 100;
++            + ((exp_needed(r.xl + 1) - exp_needed(r.xl)) * uint64_t(r.next_pct) + 99) / 100;
+     }
+ 
+     for (const auto &sk : r.skills)
+@@ -342,6 +345,8 @@ void morgue_rebuild_apply()
+     _clear_inventory();
+     _give_items();
+ 
++    calc_hp();
++    calc_mp();
+     set_hp(you.hp_max);
+     set_mp(you.max_magic_points);
+     you.redraw_stats.init(true);
+@@ -359,3 +364,37 @@ void morgue_rebuild_apply()
+     mprf(MSGCH_GOD, "Rebuilt %s from the morgue. Items are unidentified and "
+                     "the map is forgotten.", you.your_name.c_str());
+ }
++
++// Publish a complete copy without replacing a concurrent save or recovery.
++bool copy_morgue_save(const string &source, const string &dest)
++{
++    FILE *in = fopen_u(source.c_str(), "rb");
++    if (!in) return false;
++    string tmp = dest + ".XXXXXX";
++    const int fd = mkstemp(&tmp[0]);
++    FILE *out = fd < 0 ? nullptr : fdopen(fd, "wb");
++    bool ok = false;
++    if (out)
++    {
++        char buffer[16384];
++        size_t n;
++        while ((n = fread(buffer, 1, sizeof(buffer), in)) > 0
++               && fwrite(buffer, 1, n, out) == n)
++            ;
++        ok = feof(in) && !ferror(in) && !ferror(out);
++        if (fclose(out) != 0) ok = false;
++        if (ok)
++        {
++#ifdef TARGET_OS_WINDOWS
++            ok = !file_exists(dest) && rename_u(tmp.c_str(), dest.c_str()) == 0;
++#else
++            ok = link(tmp.c_str(), dest.c_str()) == 0;
++#endif
++        }
++    }
++    else if (fd >= 0)
++        close(fd);
++    if (fd >= 0) unlink_u(tmp.c_str());
++    fclose(in);
++    return ok;
++}
+diff --git a/crawl-ref/source/morgue-rebuild.h b/crawl-ref/source/morgue-rebuild.h
+index 83b819d..a7f2894 100644
+--- a/crawl-ref/source/morgue-rebuild.h
++++ b/crawl-ref/source/morgue-rebuild.h
+@@ -11,3 +11,5 @@ void morgue_rebuild_prepare(const string &path, newgame_def &choice);
+ // Apply XL, stats, skills, god, gold, mutations, inventory and depth to the
+ // freshly created character.
+ void morgue_rebuild_apply();
++
++bool copy_morgue_save(const string &source, const string &dest);
+diff --git a/crawl-ref/source/options.h b/crawl-ref/source/options.h
+index 3b8bb23..06cad9c 100644
+--- a/crawl-ref/source/options.h
++++ b/crawl-ref/source/options.h
+@@ -185,6 +185,7 @@ public:
+     int         view_max_width;
+     int         view_max_height;
+     int         view_zoom_percent;
++    bool        death_escape, morgue_snapshots, webtiles_map_zoom;
+     int         mlist_min_height;
+     int         msg_min_height;
+     int         msg_max_height;
+diff --git a/crawl-ref/source/ouch.cc b/crawl-ref/source/ouch.cc
+index b3d8616..7278ae6 100644
+--- a/crawl-ref/source/ouch.cc
++++ b/crawl-ref/source/ouch.cc
+@@ -1050,7 +1050,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
+     take_note(Note(NOTE_DEATH, you.hp, you.hp_max,
+                     se.death_description(scorefile_entry::DDV_NORMAL).c_str()),
+               true);
+-    if (!you.death_escape_used && !non_death)
++    if (Options.death_escape && !you.death_escape_used && !non_death)
+     {
+         you.death_escape_used = true;
+         you.death_escape_revival = true;
+diff --git a/crawl-ref/source/quiver.cc b/crawl-ref/source/quiver.cc
+index ac36113..224a5e2 100644
+--- a/crawl-ref/source/quiver.cc
++++ b/crawl-ref/source/quiver.cc
+@@ -161,7 +161,7 @@ void quiver_item(int slot)
+ 
+     you.m_quiver.set_quiver(you.inv[slot], t);
+ 
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+     parse_sound(CHANGE_QUIVER_SOUND);
+ #endif
+     mprf("Quivering %s for %s.", you.inv[slot].name(DESC_INVENTORY).c_str(),
+diff --git a/crawl-ref/source/sound.cc b/crawl-ref/source/sound.cc
+index 6ea7a12..c733ab5 100644
+--- a/crawl-ref/source/sound.cc
++++ b/crawl-ref/source/sound.cc
+@@ -3,10 +3,14 @@
+ #include "sound.h"
+ 
+ #include "libutil.h"
++#include "files.h"
+ #include "options.h"
+ #include "unicode.h"
+ 
+-#ifdef USE_SOUND
++#ifdef USE_TILE_WEB
++#include "tileweb.h"
++#endif
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+ 
+ #if defined(WINMM_PLAY_SOUNDS)
+ #    include <windows.h>
+@@ -47,6 +51,8 @@ sound_mapping check_sound_patterns(const string& message)
+     matched_sound.soundfile = "";
+     matched_sound.interrupt_game = false;
+ 
++    if (!Options.sounds_on)
++        return matched_sound;
+     for (const sound_mapping &sound : Options.sound_mappings)
+     {
+         // Maybe we should allow message channel matching as for
+@@ -74,7 +80,16 @@ void play_sound(const char *file, bool interrupt_game)
+ {
+     if (Options.sounds_on)
+     {
+-#if defined(WINMM_PLAY_SOUNDS)
++#if defined(USE_TILE_WEB)
++        if (tiles.is_controlled_from_web())
++        {
++            tiles.json_open_object();
++            tiles.json_write_string("msg", "game_sound");
++            tiles.json_write_string("file", get_base_filename(file));
++            tiles.json_close_object();
++            tiles.finish_message();
++        }
++#elif defined(WINMM_PLAY_SOUNDS)
+         // Check whether file exists, is readable, etc.?
+         if (file && *file)
+             sndPlaySoundW(OUTW(file), SND_ASYNC | SND_NODEFAULT);
+diff --git a/crawl-ref/source/sound.h b/crawl-ref/source/sound.h
+index d92f9b6..ab88b61 100644
+--- a/crawl-ref/source/sound.h
++++ b/crawl-ref/source/sound.h
+@@ -5,7 +5,7 @@
+ 
+ #pragma once
+ 
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+ #include "options.h"
+ 
+ /*************************************
+diff --git a/crawl-ref/source/startup.cc b/crawl-ref/source/startup.cc
+index 9db732d..22bf293 100644
+--- a/crawl-ref/source/startup.cc
++++ b/crawl-ref/source/startup.cc
+@@ -1284,9 +1284,8 @@ static string _resurrect_from_morgue(string path)
+     if (file_exists(dest))
+         end(1, false, "A save for %s already exists: %s", base.c_str(),
+             dest.c_str());
+-    ifstream in(path.c_str(), ios::binary);
+-    ofstream out(dest.c_str(), ios::binary);
+-    out << in.rdbuf();
++    if (!copy_morgue_save(path, dest))
++        end(1, false, "Could not restore the death snapshot.");
+     return base;
+ }
+ 
+diff --git a/crawl-ref/source/throw.cc b/crawl-ref/source/throw.cc
+index d480240..2377bfa 100644
+--- a/crawl-ref/source/throw.cc
++++ b/crawl-ref/source/throw.cc
+@@ -588,7 +588,7 @@ bool is_pierce_active()
+ // If item passed, it will be put into the quiver.
+ void fire_thing(int item)
+ {
+-#ifdef USE_SOUND
++#if defined(USE_SOUND) || defined(USE_TILE_WEB)
+     parse_sound(FIRE_PROMPT_SOUND);
+ #endif
+ 
+diff --git a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+index 5c94f5f..6068868 100644
+--- a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
++++ b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+@@ -271,6 +271,9 @@ function ($, cr, map_knowledge, options, dngn, util, view_data, enums) {
+             else
+                 this.set_cell_size(cell_size.w, cell_size.h);
+ 
++            if (this.browser_zoom && this.browser_zoom !== 1)
++                this.set_cell_size(Math.max(1, Math.round(this.cell_width * this.browser_zoom)),
++                                   Math.max(1, Math.round(this.cell_height * this.browser_zoom)));
+             var view_width = Math.floor(width * ratio / this.cell_width);
+             var view_height = Math.floor(height * ratio / this.cell_height);
+             this.set_size(view_width, view_height);
+diff --git a/crawl-ref/source/webserver/game_data/static/game.js b/crawl-ref/source/webserver/game_data/static/game.js
+index 37c4fdb..fb45d38 100644
+--- a/crawl-ref/source/webserver/game_data/static/game.js
++++ b/crawl-ref/source/webserver/game_data/static/game.js
+@@ -10,9 +10,42 @@ function ($, comm, client, dungeon_renderer, display, minimap, enums, messages,
+     var msg_height;
+     var show_diameter = 17;
+ 
++    let zoom = 100;
++    function adjustZoom(delta) {
++        if (!layout_parameters || !options.get("webtiles_map_zoom")) return;
++        zoom = Math.max(50, Math.min(400, zoom + delta));
++        dungeon_renderer.browser_zoom = zoom / 100;
++        dungeon_renderer.fit_to(layout_parameters.remaining_width,
++                                layout_parameters.remaining_height, show_diameter);
++        display.invalidate(true);
++        display.display();
++        minimap.update_overlay();
++    }
++    function zoomKey(ev) {
++        if (ui_state !== enums.ui.NORMAL || !layout_parameters
++            || ev.target.matches?.("input, textarea, [contenteditable=true]")
++            || (ev.code !== "NumpadAdd" && ev.code !== "NumpadSubtract")
++            || !options.get("webtiles_map_zoom")) return;
++        ev.preventDefault();
++        ev.stopImmediatePropagation();
++        adjustZoom(ev.code === "NumpadAdd" ? 10 : -10);
++    }
++    $(document).on("game_cleanup", () => document.removeEventListener("keydown", zoomKey, true));
++    $(document).on("game_init", function () {
++        document.addEventListener("keydown", zoomKey, true);
++        const canvas = document.querySelector("#dungeon");
++        canvas.addEventListener("wheel", function (ev) {
++            if (ev.ctrlKey || ev.metaKey || !options.get("webtiles_map_zoom")) return;
++            ev.preventDefault();
++            adjustZoom(ev.deltaY < 0 ? 10 : -10);
++        }, {passive: false});
++    });
++
+     function init()
+     {
+         layout_parameters = null;
++        dungeon_renderer.browser_zoom = 1;
++        zoom = 100;
+         ui_state = -1;
+         options.clear();
+     }
+diff --git a/crawl-ref/source/webserver/game_data/static/monster_list.js b/crawl-ref/source/webserver/game_data/static/monster_list.js
+index 1fa9ecc..3b01d2a 100644
+--- a/crawl-ref/source/webserver/game_data/static/monster_list.js
++++ b/crawl-ref/source/webserver/game_data/static/monster_list.js
+@@ -231,7 +231,7 @@ function ($, map_knowledge, cr, dungeon_renderer, options, util) {
+             var ellipse = group.node.find(".ellipse");
+             if ((i == rows - 1) && (rows < grouped_monsters.length))
+             {
+-                if (ellipse.size() == 0)
++                if (ellipse.length == 0)
+                     group.node.append("<span class='ellipse'>...</span>");
+             }
+             else

@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="en">
   <head>
     <title>WebTiles - Dungeon Crawl Stone Soup</title>
     <link rel="icon" href="/static/stone_soup_icon-32x32.png" type="image/png">
@@ -9,11 +9,15 @@
       var game_version = "{{ fail_safe_game_version }}";
     </script>
     <script src="{{ static_url("scripts/contrib/require.js") }}" data-main="/static/scripts/app"></script>
-    <link rel="stylesheet" type="text/css" href="{{ static_url("style.css") }}">
+    {% from os.path import join %}
+    {% from tornado.web import StaticFileHandler %}
+    {# The lobby template reloads live, while Tornado caches static_url hashes until restart. #}
+    {% set style_version = StaticFileHandler.get_content_version(join(config.get("static_path"), "style.css")) %}
+    <link rel="stylesheet" type="text/css" href="{{ static_url("style.css", include_version=False) }}?v={{ style_version }}">
     <link rel="stylesheet" type="text/css" href="{{ static_url("fonts/fonts.css") }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="viewport" content="width=860, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
   </head>
   <body>
     <noscript>Please enable javascript!</noscript>
@@ -29,67 +33,68 @@
             <input class="text" type="password" name="password" id="password">
             <input class="button" type="submit" name="submit" id="submit" value="Login">
           </form>
-          <span class="extra_links">|
+          <span class="extra_links">
           <a id="reg_link" href="javascript:">Register</a>
 {% if getattr(config, "allow_password_reset", False) %}
           <a id="forgot_link" href="javascript:">Forgot Password</a>
 {% end %}
-          <a id="chem_link" href="javascript:" style="display: none;">Change Email</a>
-          <a id="chpw_link" href="javascript:" style="display: none;">Change Password</a>
+          <a id="chem_link" href="javascript:" style="display: none;">Change email</a>
+          <a id="chpw_link" href="javascript:" style="display: none;">Change password</a>
           <a id="logout_link" href="javascript:" style="display: none;">Logout</a></span>
         </div>
       </div>
 
-      <div id="register" class="floating_dialog" style="display: none;">
+      <div id="register" class="floating_dialog" style="display: none;" role="dialog" aria-labelledby="register_title">
+        <h2 id="register_title">Register</h2>
         <span id="register_message"></span>
         <form action="#" id="register_form">
-          <label for="username">Username:</label>
+          <label for="reg_username">Username:</label>
           <input class="text" type="text" name="username" id="reg_username">
-          <br>
           <label for="reg_password">Password:</label>
           <input class="text" type="password" name="reg_password" id="reg_password">
-          <br>
           <label for="reg_repeat_password">Repeat password:</label>
           <input class="text" type="password" name="reg_repeat_password" id="reg_repeat_password">
-          <br>
           <label for="reg_email">Email address:</label>
           <input class="text" type="text" name="reg_email" id="reg_email">
-          <br>
           <p>If you do not enter an email, you can't recover your password.</p>
-          <input class="button" type="button" name="cancel" id="reg_cancel"
+          <div class="dialog-actions">
+            <input class="button" type="button" name="cancel" id="reg_cancel"
                  value="Cancel">
-          <input class="button" type="submit" name="submit" id="reg_submit" value="Submit">
+            <input class="button" type="submit" name="submit" id="reg_submit" value="Submit">
+          </div>
         </form>
       </div>
 
-      <div id="change_password" class="floating_dialog" style="display: none;">
+      <div id="change_password" class="floating_dialog" style="display: none;" role="dialog" aria-labelledby="change_password_title">
+        <h2 id="change_password_title">Change password</h2>
         <span id="chpw_message"></span>
         <form action="#" id="chpw_form">
           <label for="change_cur_password">Current password:</label>
           <input class="text" type="password" name="change_cur_password" id="change_cur_password">
-          <br>
-          <label for="change_password">New password:</label>
+          <label for="change_new_password">New password:</label>
           <input class="text" type="password" name="change_new_password" id="change_new_password">
-          <br>
           <label for="change_repeat_password">Repeat password:</label>
           <input class="text" type="password" name="change_repeat_password" id="change_repeat_password">
-          <br><br>
-          <input class="button" type="button" name="cancel" id="chpw_cancel"
+          <div class="dialog-actions">
+            <input class="button" type="button" name="cancel" id="chpw_cancel"
                  value="Cancel">
-          <input class="button" type="submit" name="submit" id="chpw_submit" value="Submit">
+            <input class="button" type="submit" name="submit" id="chpw_submit" value="Submit">
+          </div>
         </form>
       </div>
 
-      <div id="change_email" class="floating_dialog" style="display: none;">
+      <div id="change_email" class="floating_dialog" style="display: none;" role="dialog" aria-labelledby="change_email_title">
+        <h2 id="change_email_title">Change email</h2>
         <p>Your current email address is: <span id="chem_current"></span></p>
         <span id="chem_message"></span>
         <form action="#" id="chem_form">
           <label for="chem_email">Email:</label>
           <input class="text" type="text" name="chem_email" id="chem_email">
-          <br />
           <p>If you do not enter an email, you can't recover your password.</p>
-          <input class="button" type="button" name="cancel" id="chem_cancel" value="Cancel">
-          <input class="button" type="submit" name="submit" id="chem_submit" value="Submit">
+          <div class="dialog-actions">
+            <input class="button" type="button" name="cancel" id="chem_cancel" value="Cancel">
+            <input class="button" type="submit" name="submit" id="chem_submit" value="Submit">
+          </div>
         </form>
       </div>
 
@@ -99,15 +104,17 @@
       </div>
 
 {% if getattr(config, "allow_password_reset", False) %}
-      <div id="forgot" class="floating_dialog" style="display: none;">
+      <div id="forgot" class="floating_dialog" style="display: none;" role="dialog" aria-labelledby="forgot_title">
+        <h2 id="forgot_title">Reset password</h2>
         <span id="forgot_message"></span>
         <form action="#" id="forgot_form">
           <label for="forgot_email">Email address:</label>
           <input class="text" type="text" name="forgot_email" id="forgot_email">
-          <br>
-          <input class="button" type="button" name="cancel" id="forgot_cancel"
+          <div class="dialog-actions">
+            <input class="button" type="button" name="cancel" id="forgot_cancel"
                  value="Cancel">
-          <input class="button" type="submit" name="submit" id="forgot_submit" value="Submit">
+            <input class="button" type="submit" name="submit" id="forgot_submit" value="Submit">
+          </div>
         </form>
       </div>
 
@@ -118,41 +125,66 @@
 {% end %}
 
 {% if reset_token %}
-      <div id="reset_pw" class="floating_dialog" style="display: none;">
+      <div id="reset_pw" class="floating_dialog" style="display: none;" role="dialog" aria-labelledby="reset_pw_title">
+        <h2 id="reset_pw_title">Reset password</h2>
   {% if reset_token_error %}
         <form action="#" id="reset_pw_form">
           <span>{{ reset_token_error }}</span>
-          <br><br>
-          <input class="button" type="button" name="cancel" id="reset_pw_cancel" value="Cancel">
+          <div class="dialog-actions">
+            <input class="button" type="button" name="cancel" id="reset_pw_cancel" value="Cancel">
+          </div>
         </form>
   {% else %}
         <span>Please choose a new password.</span>
-        <br>
         <span id="reset_pw_message"></span>
         <form action="#" id="reset_pw_form">
           <input class="text" type="hidden" readonly="readonly" name="reset_pw_token" id="reset_pw_token" value="{{ reset_token }}">
-          <br>
           <label for="reset_pw_password">Password:</label>
           <input class="text" type="password" name="reset_pw_password" id="reset_pw_password">
-          <br>
           <label for="reset_pw_repeat_password">Repeat password:</label>
           <input class="text" type="password" name="reset_pw_repeat_password" id="reset_pw_repeat_password">
-          <br>
-          <input class="button" type="button" name="cancel" id="reset_pw_cancel" value="Cancel">
-          <input class="button" type="submit" name="submit" id="reset_pw_submit" value="Submit">
+          <div class="dialog-actions">
+            <input class="button" type="button" name="cancel" id="reset_pw_cancel" value="Cancel">
+            <input class="button" type="submit" name="submit" id="reset_pw_submit" value="Submit">
+          </div>
         </form>
   {% end %}
       </div>
 {% end %}
 
-      <div id="rc_edit" class="floating_dialog" style="display: none;">
+      <div id="rc_edit" class="floating_dialog" role="dialog" aria-labelledby="rc_title" style="display: none;">
+        <h2 id="rc_title" tabindex="-1">Game options</h2>
         <form action="#" id="rc_edit_form">
-          <textarea class="text" name="rc_file_contents" id="rc_file_contents"
-                    cols="80" rows="25">
-          </textarea>
-          <br>
-          <input class="button" type="submit" name="submit" id="rc_submit" value="Save"
-                 style="float: right;">
+          <div id="fork_options" hidden>
+            <p class="dialog-note">Changes apply the next time you launch this game.</p>
+            <div class="option-groups">
+              <fieldset>
+                <legend>Gameplay</legend>
+                <label><input type="checkbox" data-rc="death_escape"> Escape death once per life</label>
+                <label><input type="checkbox" data-rc="morgue_snapshots"> Keep a recoverable save at death</label>
+                <label><input type="checkbox" data-rc="sounds_on"> Play sound effects</label>
+                <label><input type="checkbox" data-rc="webtiles_map_zoom"> Enable dungeon zoom</label>
+              </fieldset>
+              <fieldset>
+                <legend>Graphics on this browser</legend>
+                <label><input type="checkbox" data-visual="pixi"> PixiJS renderer</label>
+                <label><input type="checkbox" data-visual="art"> New sprites and terrain tiles</label>
+              </fieldset>
+            </div>
+            <div id="morgue_picker" hidden>
+              <label class="option-heading" for="recover_morgue">Morgue recovery</label>
+              <div class="recovery-controls">
+                <select id="recover_morgue"></select>
+                <button type="button" id="recover_play">Recover and play</button>
+              </div>
+            </div>
+          </div>
+          <label class="option-heading" for="rc_file_contents">RC file</label>
+          <textarea class="text" name="rc_file_contents" id="rc_file_contents" rows="7" spellcheck="false"></textarea>
+          <div class="dialog-actions">
+            <button type="button" class="hide_dialog">Cancel</button>
+            <input class="button" type="submit" name="submit" id="rc_submit" value="Save">
+          </div>
         </form>
       </div>
 
@@ -202,12 +234,16 @@
       </div>
 
       <div id="play_now"></div>
-
-      <br>
+      <div id="new_game" class="floating_dialog" role="dialog" aria-labelledby="new_game_title" style="display: none;">
+        <h2 id="new_game_title">New game</h2>
+        <p>Choose an edition. If you have a character in its save slot, play resumes there.</p>
+        <div id="new_game_choices"></div>
+        <div class="dialog-actions"><button class="hide_dialog" type="button">Cancel</button></div>
+      </div>
 
       <div id="lobby_body">
         <span>
-          Games currently running:
+          Games in progress
         </span>
         <table id="player_list" class="no_game_times">
           <thead>

@@ -80,6 +80,7 @@ templates:
 games:
   # id must be unique for each game
   - id: dcss-web-trunk
+    recovery_engine: dcss
     template: trunk
     name: Play %v # `name` is what is shown in the webtiles lobby
   - id: seeded-web-trunk

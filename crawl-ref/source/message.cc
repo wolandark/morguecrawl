@@ -803,7 +803,7 @@ public:
             // However, it should only print one message at a time when it really
             // needs to, i.e. an sound that interrupts the game. Otherwise it is
             // more efficient to print text together.
-#ifdef USE_SOUND
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
             play_sound(check_sound_patterns(orig_full_text));
 #endif
     }

@@ -31,50 +31,153 @@ body {
 #lobby {
     box-sizing: border-box;
     min-height: 100%;
-    padding: clamp(16px, 4vw, 64px);
-    background: radial-gradient(ellipse at top left, #25343a, transparent 65%), #10151a;
+    padding: 23px 22px 65px;
+    background: #181818;
+    color: #cecece;
 }
 
-#banner {
-    clear: both;
-    padding: 1em 0 0.55em;
-    border-bottom: 2px solid #aa8652;
-    color: #f1d5a3;
-    font: bold clamp(24px, 3vw, 42px)/1.25 Georgia, serif;
+#lobby > .login_placeholder, #banner, #play_now, #lobby_body {
+    max-width: 800px;
+    margin-inline: auto;
+    font: 13px Arial, sans-serif;
 }
 
-#lobby_body {
-    padding: 16px;
-    overflow-x: auto;
-    background: #181f25;
-    border: 1px solid #465257;
-    border-radius: 5px;
+#lobby .extra_links { display: contents; }
+#lobby #login {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    float: none;
+    justify-content: flex-end;
+    color: #999;
+    font-size: 11px;
 }
 
-#lobby #player_list th {
-    padding-block: 8px;
-    border-bottom: 1px solid #526064;
-    color: #e7cb9f;
+#login_message:empty { display: none; }
+#login_message > span { color: #ccc; }
+#lobby #login a, #play_now .edit_rc_link { color: #aaa; font-weight: normal; }
+#lobby #login a:hover, #play_now .edit_rc_link:hover { color: #eee; }
+
+#banner h1 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 40px 0 28px;
+    color: #dedbd4;
+    font: normal clamp(21px, 4.6vw, 32px) Georgia, serif;
 }
 
-#play_now a[href^="#play-"] {
-    display: inline-block;
-    margin-block: 4px;
-    padding: 5px 10px;
-    background: #29383b;
-    border: 1px solid #728384;
-    border-radius: 3px;
+#banner img, .character-portrait img { flex: none; image-rendering: pixelated; }
+#play_now { display: flex; flex-wrap: wrap; gap: 28px; }
+.lobby-games { flex: 1; min-width: 270px; }
+.saved-characters { flex: 0 1 205px; min-width: 185px; }
+
+#play_now h2, #lobby_body > span {
+    display: block;
+    margin: 0;
+    padding: 0 9px 10px;
+    border-bottom: 1px solid #444;
+    color: #aaa;
+    font: normal 12px Arial, sans-serif;
+}
+
+#play_now .saved-characters h2 { padding-left: 0; }
+.game-menu-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #444; padding: 0 9px 9px; }
+#play_now .game-menu-heading h2 { padding: 0; border: 0; }
+#new_game_button { cursor: pointer; }
+#lobby #new_game .edition-choice {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 8px;
+    border-top: 1px solid #3c3c3c;
+    color: #dedbd4;
     text-decoration: none;
 }
+#new_game a.edition-choice:hover { background: #292929; }
+#new_game a.edition-choice small { color: #a6bf8b; }
+#new_game span.edition-choice small { color: #999; }
+.game-menu { margin: 0; padding: 0; list-style: none; }
 
-#play_now a[href^="#play-"]:hover,
-#lobby a:focus-visible {
-    outline: 2px solid #edc281;
-    outline-offset: 2px;
+.game-row {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 12px;
+    min-height: 59px;
+    padding: 13px 9px;
+    border-bottom: 1px solid #303030;
 }
 
-#lobby_body {
+.game-row:hover { background: #242424; }
+.game-row.has-save { background: #252525; }
+.game-name { flex: 1; overflow-wrap: anywhere; }
+.has-save .game-name { color: #ddd; }
+.game-description { margin-top: 5px; color: #858585; font-size: 11px; }
+.game-status { color: #777; font-size: 11px; }
+.has-save .game-status { color: #999; }
+
+.mode-icon {
+    flex: 0 0 25px;
     text-align: center;
+    color: #d8d8d8;
+    font: 23px monospace;
+}
+.mode-icon[data-mode="seeded"] { color: #889b75; }
+.mode-icon[data-mode="descent"] { color: #b7b7b7; }
+.mode-icon[data-mode="tut"] { color: #9aa6b6; }
+.mode-icon[data-mode="sprint"] { color: #b69c7c; }
+.mode-icon[data-mode="bcrawl"] { color: #ae9191; }
+
+#play_now .edit_rc_link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: 11px Arial, sans-serif;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.game-row .edit_rc_link { margin-right: 7px; }
+#play_now .game-action {
+    color: #a6bf8b;
+    font: 12px Arial, sans-serif;
+    text-decoration: none;
+}
+#play_now .game-action:hover { text-decoration: underline; }
+#lobby :is(a, button):focus-visible { outline: 2px solid #a6bf8b; outline-offset: 3px; }
+
+.saved-character { padding: 19px 0; }
+.saved-character + .saved-character { border-top: 1px solid #303030; }
+.character-portrait, .character-actions { display: flex; align-items: center; gap: 12px; }
+.character-marker { flex: 0 0 44px; text-align: center; font: 32px/48px monospace; }
+.character-name { color: #ddd; font-size: 17px; overflow-wrap: anywhere; }
+.character-class { margin-top: 4px; color: #999; font-size: 11px; }
+.character-stats { margin: 19px 0; font-size: 12px; line-height: 2.2; }
+.character-stats div { display: flex; justify-content: space-between; gap: 8px; }
+.character-stats dt { color: #858585; }
+.character-stats dd { margin: 0; text-align: right; }
+.character-actions { gap: 17px; }
+#play_now .continue-game, #new_game_button {
+    border: 1px solid #484848;
+    border-radius: 2px;
+    padding: 6px 16px;
+    color: #ccc;
+    background: #292929;
+    font: 12px Arial, sans-serif;
+    text-decoration: none;
+}
+#play_now .continue-game:hover, #new_game_button:hover { background: #383838; border-color: #666; }
+
+#lobby_body { padding-top: 24px; overflow-x: auto; }
+#lobby #player_list th { padding-block: 6px; border-bottom: 1px solid #444; }
+
+@media (max-width: 560px) {
+    .saved-characters { flex: 1 1 100%; }
+    .lobby-games { min-width: 0; }
+    #lobby #login { justify-content: flex-start; text-align: left; }
+    #lobby #login_form input.text { max-width: 25vw; }
 }
 
 #account_restricted {
@@ -189,10 +292,6 @@ body {
     position: relative;
 }
 
-#play_now {
-    padding-top: 10px;
-}
-
 #admin_panel {
     border: 1px solid lightgray;
     padding: 10px;
@@ -223,51 +322,115 @@ body {
     text-align: center;
 }
 
-#register label {
-    width: 200px;
-    float: left;
+#lobby .floating_dialog {
+    box-sizing: border-box;
+    position: fixed;
+    inset: clamp(12px, 6vh, 50px) 0 auto;
+    margin-inline: auto;
+    width: min(380px, calc(100% - 24px));
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 22px;
+    border: 1px solid #484848;
+    border-radius: 2px;
+    background: #202020;
+    color: #cecece;
+    color-scheme: dark;
+    scrollbar-color: #575757 #202020;
+    font: 13px/1.45 Arial, sans-serif;
 }
-
-#reg_cancel {
-    float: left;
+#lobby .floating_dialog:focus, #rc_title:focus { outline: none; }
+#lobby .floating_dialog h2 {
+    margin: 0 0 18px;
+    color: #dedbd4;
+    font: normal 25px Georgia, serif;
 }
-
-#reg_submit {
-    float: right;
+#lobby .floating_dialog p { color: #aaa; }
+#lobby .floating_dialog pre { overflow: auto; }
+#lobby .floating_dialog a { color: #bbb; font-weight: normal; }
+#lobby .floating_dialog :is(input.text, textarea, select) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #454545;
+    border-radius: 2px;
+    background: #181818;
+    color: #dedbd4;
+    font: inherit;
 }
-
-#forgot label {
-    width: 200px;
-    float: left;
+#lobby .floating_dialog form > label:not(.option-heading) {
+    display: block;
+    margin: 12px 0 4px;
 }
-
-#forgot_cancel {
-    float: left;
+#lobby .floating_dialog :is(button, .button) {
+    padding: 6px 14px;
+    border: 1px solid #484848;
+    border-radius: 2px;
+    background: #292929;
+    color: #ccc;
+    font: 12px/1.4 Arial, sans-serif;
+    cursor: pointer;
 }
-
-#forgot_submit {
-    float: right;
+#lobby .floating_dialog :is(button, .button):hover { border-color: #666; background: #383838; }
+#lobby .floating_dialog :is(input, select, textarea):focus-visible { outline: 2px solid #a6bf8b; outline-offset: 2px; }
+#lobby .floating_dialog .dialog-actions {
+    display: flex;
+    justify-content: end;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #393939;
 }
+#lobby .dialog-actions input[type="submit"] { color: #bfd3aa; }
+#lobby :is(#floating_ok_message, #forgot_2) > .button { display: block; margin: 16px 0 0 auto; }
 
-#reset_pw label {
-    width: 200px;
-    float: left;
+#lobby #rc_edit { width: min(620px, calc(100% - 24px)); }
+#rc_edit .dialog-note { margin: -10px 0 20px; font-size: 12px; }
+.option-groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
 }
-
-#reset_pw_cancel {
-    float: left;
+#fork_options fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
+#fork_options legend, #rc_edit .option-heading {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 0 7px;
+    margin: 0 0 7px;
+    border-bottom: 1px solid #444;
+    color: #aaa;
+    font-size: 12px;
 }
-
-#reset_pw_submit {
-    float: right;
+#fork_options fieldset label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 0;
+    cursor: pointer;
 }
-
-#change_cur_password,#change_new_password,#change_repeat_password {
-    float: right;
+#fork_options input[type="checkbox"] {
+    flex: none;
+    margin: 0;
+    accent-color: #a6bf8b;
 }
-
-#chpw_form label {
-    float: left;
+#rc_edit #morgue_picker, #fork_options:not([hidden]) + .option-heading { margin-top: 18px; }
+.recovery-controls { display: flex; gap: 8px; }
+#lobby .recovery-controls select { min-width: 0; flex: 1; }
+#lobby #rc_file_contents {
+    display: block;
+    resize: vertical;
+    min-height: 64px;
+    max-height: 45vh;
+    font: 12px/1.5 var(--crt-font);
+}
+@media (max-width: 560px) {
+    #lobby .floating_dialog { top: 12px; max-height: calc(100dvh - 24px); padding: 16px; }
+    .option-groups { grid-template-columns: 1fr; gap: 16px; }
+    .recovery-controls { flex-wrap: wrap; }
+    #lobby .recovery-controls select { flex-basis: 100%; }
 }
 
 .text {

@@ -1,5 +1,5 @@
-define(["jquery", "./vendor/pixi.min", "./map_knowledge", "./player", "./options", "./enums", "./sprite_overrides", "./tileinfo-player", "./cell_renderer"],
-function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, cells) {
+define(["jquery", "./vendor/pixi.min", "./map_knowledge", "./player", "./options", "./enums", "./tileinfo-player"],
+function ($, PIXI, knowledge, player, options, enums, playerAtlas) {
     "use strict";
 
     // Consume at most one waypoint per rendered frame so corners survive bursts.
@@ -38,8 +38,11 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
         };
     }
 
-    return function create(owner, fallback) {
+    return function create(owner, fallback, pixelRatio = () => 1) {
         const canvas = owner.element;
+        // Older WebTiles clients store cell sizes in device pixels.
+        const cellWidth = () => owner.cell_width / pixelRatio();
+        const cellHeight = () => owner.cell_height / pixelRatio();
         const gpu = new PIXI.Renderer({backgroundColor: 0, antialias: false});
         const stage = new PIXI.Container();
         const world = stage.addChild(new PIXI.Container());
@@ -176,10 +179,13 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
         gpu.view.className = "pixi-dungeon";
         canvas.after(gpu.view);
         document.body.classList.add("pixi-client");
-        const zoomLevels = [1, 1.25, 1.5, 2, 2.5, 3];
-        let zoomIndex = 0;
-        try { zoomIndex = Math.max(0, zoomLevels.indexOf(Number(localStorage.getItem("dcss-map-zoom")))); }
-        catch (_) { /* Storage can be disabled. */ }
+        let percent = 100;
+        try {
+            const saved = Number(localStorage.getItem("dcss-map-zoom")) * 100;
+            if (saved >= 50 && saved <= 400) percent = saved;
+        } catch (_) { /* Storage can be disabled. */ }
+        const zoomEnabled = () => !options.ready() || options.get("webtiles_map_zoom") !== false;
+        const effectiveZoom = () => zoomEnabled() ? percent / 100 : 1;
         const controls = document.createElement("div");
         controls.className = "pixi-zoom";
         controls.setAttribute("role", "group");
@@ -188,16 +194,19 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
         gpu.view.after(controls);
         const [minus, plus] = controls.querySelectorAll("button");
         function updateControls() {
-            minus.disabled = zoomIndex === 0;
-            plus.disabled = zoomIndex === zoomLevels.length - 1;
-            controls.querySelector("output").value = zoomLevels[zoomIndex]*100 + "%";
+            controls.style.display = zoomEnabled() ? "" : "none";
+            minus.disabled = percent <= 50;
+            plus.disabled = percent >= 400;
+            controls.querySelector("output").value = percent + "%";
         }
         function changeZoom(delta) {
-            const next = Math.max(0, Math.min(zoomLevels.length-1, zoomIndex + delta));
-            if (next === zoomIndex) return;
-            zoomIndex = next;
+            if (!zoomEnabled()) return;
+            const old = percent;
+            percent = Math.max(50, Math.min(400, percent + delta * 10));
+            if (percent === old) return;
             updateControls();
-            try { localStorage.setItem("dcss-map-zoom", String(zoomLevels[next])); } catch (_) {}
+            try { localStorage.setItem("dcss-map-zoom", percent / 100); } catch (_) {}
+            if (old < 100 || percent < 100) $(document).triggerHandler("dungeon_refit");
             $(canvas).triggerHandler("map_zoom");
             schedule();
         }
@@ -211,28 +220,30 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
         updateControls();
         let lastWheel = -Infinity;
         function wheel(event) {
-            if (event.ctrlKey || event.metaKey || !event.deltaY) return;
+            if (!zoomEnabled() || event.ctrlKey || event.metaKey || !event.deltaY) return;
             event.preventDefault();
             if (performance.now() - lastWheel < 100) return;
             lastWheel = performance.now();
             changeZoom(event.deltaY < 0 ? 1 : -1);
         }
+        function zoomKey(event) {
+            if (owner.ui_state !== enums.ui.NORMAL || !zoomEnabled()
+                || event.target.matches?.("input, textarea, [contenteditable=true]")) return;
+            if (event.code !== "NumpadAdd" && event.code !== "NumpadSubtract") return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            changeZoom(event.code === "NumpadAdd" ? 1 : -1);
+        }
+        document.addEventListener("keydown", zoomKey, true);
         canvas.addEventListener("wheel", wheel, {passive: false});
-
-        overrides.ready.then(() => {
-            if (disposed) return;
-            for (let y = owner.view.y; y < owner.view.y + owner.rows; ++y)
-                for (let x = owner.view.x; x < owner.view.x + owner.cols; ++x)
-                    owner.render_grid_cell(x, y);
-        });
 
         function dispose() {
             disposed = true;
-            delete cells.DungeonCellRenderer.prototype.spriteOverrides;
             $(canvas).off("player_move.pixi", playerMove);
             $(canvas).off(".pixiTracks");
             $(document).off(".pixiTracks", travelInput);
             canvas.removeEventListener("wheel", wheel);
+            document.removeEventListener("keydown", zoomKey, true);
             controls.remove();
             cancelAnimationFrame(frame);
             gpu.view.removeEventListener("webglcontextlost", fallback);
@@ -260,8 +271,6 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
             gpu.view.style.height = h + "px";
             gpu.view.style.left = canvas.offsetLeft + "px";
             gpu.view.style.top = canvas.offsetTop + "px";
-            controls.style.left = (canvas.offsetLeft + w - 6) + "px";
-            controls.style.top = (canvas.offsetTop + 6) + "px";
             const now = performance.now();
             if (motion.matches) heroPath.move(player.pos, true);
             if (heroPath.advance(now)) schedule();
@@ -270,11 +279,12 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
             const cameraX = owner.view.x + (following ? heroPath.x - player.pos.x : 0);
             const cameraY = owner.view.y + (following ? heroPath.y - player.pos.y : 0);
             const snap = value => Math.round(value * gpu.resolution) / gpu.resolution;
-            const zoom = zoomLevels[zoomIndex];
-            const cw = owner.cell_width * zoom, ch = owner.cell_height * zoom;
+            updateControls();
+            const zoom = Math.max(1, effectiveZoom());
+            const cw = cellWidth() * zoom, ch = cellHeight() * zoom;
             // Anchor the cell under the view centre even for even-sized viewports.
-            const insetX = (Math.floor(owner.cols/2)+.5)*owner.cell_width*(1-zoom);
-            const insetY = (Math.floor(owner.rows/2)+.5)*owner.cell_height*(1-zoom);
+            const insetX = (Math.floor(owner.cols/2)+.5)*cellWidth()*(1-zoom);
+            const insetY = (Math.floor(owner.rows/2)+.5)*cellHeight()*(1-zoom);
             world.scale.set(zoom);
             world.position.set(snap(insetX-cameraX*cw), snap(insetY-cameraY*ch));
             for (const [id, actor] of actors) {
@@ -316,7 +326,7 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
                 sparks.visible = !motion.matches;
                 for (let j = 0; j < sparks.children.length; ++j) {
                     const angle = j * 2.4;
-                    const r = owner.cell_width * (big ? 1.1 : .7) * Math.min(1, t*2);
+                    const r = cellWidth() * (big ? 1.1 : .7) * Math.min(1, t*2);
                     const spark = sparks.children[j];
                     spark.position.set(Math.cos(angle)*r, Math.sin(angle)*r + t*t*12);
                     spark.alpha = Math.max(0, 1-t*1.7);
@@ -370,7 +380,7 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
             a.cx = cx;
             a.cy = cy;
             a.group.zIndex = cy * 1024 + cx + .5;
-            const cw = owner.cell_width, ch = owner.cell_height;
+            const cw = cellWidth(), ch = cellHeight();
             a.shadow.position.set(cw*.03, ch*.6);
             a.shadow.width = cw*.96;
             a.shadow.height = ch*.42;
@@ -424,20 +434,32 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
                 actor.image.texture.baseTexture.update();
             }
             sprite.texture.baseTexture.update();
-            sprite.position.set((cx-1)*owner.cell_width, (cy-1)*owner.cell_height);
-            sprite.width = 2*owner.cell_width;
-            sprite.height = 2*owner.cell_height;
+            sprite.position.set((cx-1)*cellWidth(), (cy-1)*cellHeight());
+            sprite.width = 2*cellWidth();
+            sprite.height = 2*cellHeight();
             sprite.zIndex = cy * 1024 + cx;
+            schedule();
+        }
+
+        function overlay(idx, x, y) {
+            const tile = tiles.get(x + "," + y);
+            if (!tile) return;
+            const actor = actors.get(actorID(knowledge.get(x, y)));
+            const texture = actor ? actor.image.texture : tile.texture;
+            painter.ctx = texture.baseTexture.resource.source.getContext("2d");
+            const size = owner.scaled_size();
+            painter.draw_main(idx, size.width, size.height);
+            texture.baseTexture.update();
             schedule();
         }
 
         function hit({x, y, damage}) {
             const group = world.addChild(new PIXI.Container());
             group.zIndex = 1000000;
-            group.position.set((x+.5)*owner.cell_width, (y+.5)*owner.cell_height);
+            group.position.set((x+.5)*cellWidth(), (y+.5)*cellHeight());
             const big = damage >= 10;
             const flare = group.addChild(new PIXI.Graphics());
-            flare.beginFill(0xffcc85, .7).drawCircle(0, 0, owner.cell_width*.43).endFill();
+            flare.beginFill(0xffcc85, .7).drawCircle(0, 0, cellWidth()*.43).endFill();
             const sparks = group.addChild(new PIXI.Container());
             for (let i = 0; i < (big ? 12 : 7); ++i) {
                 const s = sparks.addChild(new PIXI.Graphics());
@@ -471,11 +493,10 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
             schedule();
         }
         function cellAt(x, y) {
-            return {x: Math.floor((x-world.x)/(world.scale.x*owner.cell_width)),
-                    y: Math.floor((y-world.y)/(world.scale.y*owner.cell_height))};
+            return {x: Math.floor((x-world.x)/(world.scale.x*cellWidth())),
+                    y: Math.floor((y-world.y)/(world.scale.y*cellHeight()))};
         }
-        // Inventory and inspection windows use their own DungeonCellRenderer.
-        cells.DungeonCellRenderer.prototype.spriteOverrides = overrides;
-        return {draw, hit, clear, schedule, dispose, cellAt, get zoom() { return zoomLevels[zoomIndex]; }};
+        return {draw, hit, overlay, clear, schedule, dispose, cellAt, get zoom() { return Math.max(1, effectiveZoom()); },
+                 get layoutScale() { return Math.min(1, effectiveZoom()); }};
     };
 });

@@ -7,7 +7,10 @@
 #include "options.h"
 #include "unicode.h"
 
-#ifdef USE_SOUND
+#ifdef USE_TILE_WEB
+#include "tileweb.h"
+#endif
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
 
 #if defined(WINMM_PLAY_SOUNDS)
 #    include <windows.h>
@@ -48,6 +51,8 @@ sound_mapping check_sound_patterns(const string& message)
     matched_sound.soundfile = "";
     matched_sound.interrupt_game = false;
 
+    if (!Options.sounds_on)
+        return matched_sound;
     for (const sound_mapping &sound : Options.sound_mappings)
     {
         // Maybe we should allow message channel matching as for
@@ -80,7 +85,16 @@ void play_sound(const char *file, bool interrupt_game)
 
     if (Options.sounds_on)
     {
-#if defined(WINMM_PLAY_SOUNDS)
+#if defined(USE_TILE_WEB)
+        if (tiles.is_controlled_from_web())
+        {
+            tiles.json_open_object();
+            tiles.json_write_string("msg", "game_sound");
+            tiles.json_write_string("file", get_base_filename(file));
+            tiles.json_close_object();
+            tiles.finish_message();
+        }
+#elif defined(WINMM_PLAY_SOUNDS)
         // Check whether file exists, is readable, etc.?
         if (file && *file)
             sndPlaySoundW(OUTW(file), SND_ASYNC | SND_NODEFAULT);

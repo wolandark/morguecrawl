@@ -8,3 +8,5 @@ banned_players.txt
 webtiles/version.txt
 Pipfile
 Pipfile.lock
+
+games.d/bcrawl-local.yaml

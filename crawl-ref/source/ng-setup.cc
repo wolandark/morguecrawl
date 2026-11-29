@@ -378,7 +378,7 @@ static void _setup_generic(const newgame_def& ng,
 
 // Initialise a game based on the choice stored in ng.
 void setup_game(const newgame_def& ng,
-                bool normal_dungeon_setup /*for catch2-tests */)
+                bool normal_dungeon_setup /*for catch2-tests */, bool rebuilding_morgue)
 {
     crawl_state.type = ng.type; // by default
     if (Options.seed_from_rc && ng.type != GAME_TYPE_CUSTOM_SEED)
@@ -388,7 +388,7 @@ void setup_game(const newgame_def& ng,
         // for sprint etc. games that involve a custom seed.
         // TODO: does this make any sense for hints mode?
         Options.seed = Options.seed_from_rc;
-        if (ng.type == GAME_TYPE_NORMAL)
+        if (ng.type == GAME_TYPE_NORMAL && !rebuilding_morgue)
             crawl_state.type = GAME_TYPE_CUSTOM_SEED;
     }
     else if (Options.seed && ng.type != GAME_TYPE_CUSTOM_SEED)

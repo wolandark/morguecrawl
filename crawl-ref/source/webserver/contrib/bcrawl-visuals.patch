@@ -1,0 +1,64 @@
+diff --git a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+index da1b85d..4c31585 100644
+--- a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
++++ b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+@@ -1,5 +1,5 @@
+-define(["require", "jquery", "./cell_renderer", "./map_knowledge", "./options", "./tileinfo-dngn", "./util", "./view_data", "./enums"],
+-function (require, $, cr, map_knowledge, options, dngn, util, view_data, enums) {
++define(["require", "visuals", "jquery", "./cell_renderer", "./map_knowledge", "./options", "./tileinfo-dngn", "./util", "./view_data", "./enums"],
++function (require, visuals, $, cr, map_knowledge, options, dngn, util, view_data, enums) {
+     "use strict";
+     var global_anim_counter = 0;
+ 
+@@ -397,6 +397,7 @@ function (require, $, cr, map_knowledge, options, dngn, util, view_data, enums)
+ 
+     var renderer = new DungeonViewRenderer();
+     var anim_interval = null;
++    let stopVisuals;
+ 
+     function update_animation_interval()
+     {
+@@ -424,40 +425,13 @@ function (require, $, cr, map_knowledge, options, dngn, util, view_data, enums)
+ 
+         const canvas = $("#dungeon")[0];
+         renderer.init(canvas);
+-        if (new URLSearchParams(location.search).get("renderer") !== "classic") {
+-            require(["./pixi_view"], function (create) {
+-                if (!canvas.isConnected || renderer.element !== canvas) return;
+-                function redraw() {
+-                    for (let y = renderer.view.y; y < renderer.view.y + renderer.rows; ++y)
+-                        for (let x = renderer.view.x; x < renderer.view.x + renderer.cols; ++x)
+-                            renderer.render_grid_cell(x, y);
+-                }
+-                function fallback() {
+-                    renderer.pixi.dispose();
+-                    renderer.pixi = null;
+-                    $(document).triggerHandler("dungeon_refit");
+-                    redraw();
+-                    $(canvas).triggerHandler("map_zoom");
+-                }
+-                try {
+-                    renderer.pixi = create(renderer, fallback, () => window.devicePixelRatio);
+-                    $(document).triggerHandler("dungeon_refit");
+-                    redraw();
+-                    $(canvas).triggerHandler("map_zoom");
+-                } catch (error) {
+-                    if (renderer.pixi) fallback();
+-                    console.warn("Using the classic dungeon renderer", error);
+-                }
+-            }, error => console.warn("PixiJS unavailable, using classic renderer", error));
+-        }
++        stopVisuals = visuals.start("bcrawl", require, renderer, cr.DungeonCellRenderer.prototype, () => window.devicePixelRatio);
+     });
+ 
+     $(document).off("game_cleanup.dungeon_renderer")
+         .on("game_cleanup.dungeon_renderer", function () {
+-            if (renderer.pixi) {
+-                renderer.pixi.dispose();
+-                renderer.pixi = null;
+-            }
++            if (stopVisuals) stopVisuals();
++            stopVisuals = null;
+             if (anim_interval)
+             {
+                 clearTimeout(anim_interval);

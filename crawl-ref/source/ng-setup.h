@@ -18,7 +18,8 @@ item_def* newgame_make_item(object_class_type base,
                             bool force_tutorial = false);
 
 struct newgame_def;
-void setup_game(const newgame_def& ng, bool normal_dungeon_setup=true);
+void setup_game(const newgame_def& ng, bool normal_dungeon_setup=true,
+                bool rebuilding_morgue=false);
 void initial_dungeon_setup();
 
 void give_throwing_ammo(int n);

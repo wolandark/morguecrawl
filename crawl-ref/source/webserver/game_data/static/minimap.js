@@ -21,7 +21,7 @@ function ($, map_knowledge, dungeon_renderer, view_data,
 
     function update_overlay()
     {
-        if (!overlay_ctx) return;
+        if (!overlay_ctx || !options.ready()) return;
         // Update the minimap overlay
         var view = dungeon_renderer.view;
         const zoom = dungeon_renderer.pixi ? dungeon_renderer.pixi.zoom : 1;

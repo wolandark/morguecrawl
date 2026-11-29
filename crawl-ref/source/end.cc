@@ -11,6 +11,7 @@
 
 #include "abyss.h"
 #include "chardump.h"
+#include "morgue-rebuild.h"
 #include "colour.h"
 #include "crash.h"
 #include "database.h"
@@ -302,6 +303,10 @@ NORETURN void end_game(scorefile_entry &se)
     if (!non_death && !crawl_state.game_is_tutorial() && !you.wizard)
         save_ghosts(ghost_demon::find_ghosts());
 
+    const string fname = morgue_name(you.your_name, se.get_death_time());
+    if (!non_death)
+        snapshot_for_morgue(fname);
+
     for (auto &item : you.inv)
         if (item.defined() && !item.is_identified())
             add_inscription(item, "unknown");
@@ -310,7 +315,6 @@ NORETURN void end_game(scorefile_entry &se)
 
     delete_files();
 
-    string fname = morgue_name(you.your_name, se.get_death_time());
     if (!dump_char(fname, true, true, &se))
         mpr("Char dump unsuccessful! Sorry about that.");
 #ifdef USE_TILE_WEB

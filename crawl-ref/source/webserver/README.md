@@ -44,6 +44,21 @@ servers, you should also use `USE_DGAMELAUNCH=y`; this disables some things
 like Wizmode (except to admin users), and enables the milestone and player
 location display in the lobby.
 
+## Hosting improved bcrawl alongside DCSS
+
+From `crawl-ref/source`, build both games with the WebTiles build dependencies installed.
+
+```sh
+make -j4 WEBTILES=y
+python3 webserver/contrib/install-bcrawl.py ~/Documents/Code/bcrawl -j4
+```
+
+The installer uses the committed local bcrawl checkout (tested at `942a107`), applies its WebTiles compatibility patch in `.bcrawl-web/`, and generates `webserver/games.d/bcrawl-local.yaml` for this host. Both games default to the shared PixiJS renderer and sprite library. In each game’s lobby options, the two graphics checkboxes independently select the renderer and the artwork for the next launch. These preferences are saved per game in this browser. bcrawl resolves artwork against its own tile atlas and draws unmatched tiles from that atlas. Open the lobby with `?renderer=classic` for the original canvas renderer. Back up bcrawl's `rcs/bcrawl/` alongside the existing DCSS saves, RC files and WebTiles account database. Keep binary morgue snapshots private when publishing text morgues. Restart the WebTiles service after existing players have saved to load the updated Python handlers.
+
+In the lobby, open **options** beside the desired game. Changes apply at the next launch. DCSS defaults to ordinary permadeath with snapshots off. Improved bcrawl enables the one-time death escape and snapshots by default. Both games default to muted audio and map-only zoom. Use the mouse wheel over the map or the numeric keypad plus and minus keys to zoom.
+
+After a death, the same dialog lists the account's recoverable games. **Exact snapshot** resumes the saved dungeon and character with restored health. **Rebuild from text** creates a new dungeon from the recorded seed and approximates the character from the dump. Explored cells, monsters, and some inventory details cannot be reconstructed from text. Recovery requires an empty save slot for the selected engine. The two engines have independent saves and settings.
+
 ## Running the server for testing purposes
 
 One way to install the prerequisites cleanly is to use a virtual environment.

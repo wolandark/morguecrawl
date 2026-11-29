@@ -5,7 +5,7 @@
 
 #pragma once
 
-#ifdef USE_SOUND
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
 #include "options.h"
 
 /*************************************

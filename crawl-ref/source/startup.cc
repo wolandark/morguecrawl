@@ -6,6 +6,7 @@
 #include "AppHdr.h"
 
 #include "startup.h"
+#include "morgue-rebuild.h"
 
 #include "abyss.h"
 #include "arena.h"
@@ -1043,6 +1044,8 @@ bool startup_step()
     // Name from environment overwrites the one from command line.
     if (!SysEnv.crawl_name.empty())
         choice.name = SysEnv.crawl_name;
+    const char *morgue = getenv("CRAWL_RECOVER_MORGUE");
+    const bool rebuild = morgue && *morgue && prepare_morgue_recovery(morgue, choice);
 
 #ifdef __ANDROID__
     // Request the Android virtual keyboard. Waiting for the SDLActivity to be
@@ -1113,7 +1116,7 @@ bool startup_step()
     else
     {
         clear_message_store();
-        setup_game(ng);
+        setup_game(ng, true, rebuild);
         newchar = true;
         choice.seed = Options.seed; // kind of ugly, but may be changed during
                                     // setup_game.
@@ -1123,6 +1126,11 @@ bool startup_step()
         crawl_state.default_startup_name = you.your_name;
 
     _post_init(newchar);
+    if (newchar && rebuild)
+    {
+        morgue_rebuild_apply();
+        save_game_state();
+    }
 
     return newchar;
 }

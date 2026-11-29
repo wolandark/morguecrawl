@@ -1,0 +1,4 @@
+Sound pack: Kenney Interface Sounds
+License: CC0 1.0 (public domain)
+https://kenney.nl/assets/interface-sounds
+Packaged via https://github.com/Calinou/kenney-interface-sounds

@@ -387,3 +387,14 @@ def humanise_bytes(num):  # type: (int) -> str
         if n > 1:
             return "{} {}".format(round(n, 1), unit)
     return "{} bytes".format(num)
+
+
+def player_morgues(directory, username):
+    pattern = re.compile(r"morgue-" + re.escape(username) + r"-[0-9]{8}-[0-9]{6}\.(?:cs|txt)")
+    result = {}
+    if directory.is_dir():
+        for path in directory.iterdir():
+            if ((pattern.fullmatch(path.name) or path.name == username + ".txt")
+                    and not path.is_symlink() and path.is_file()):
+                result[path.name] = str(path.resolve())
+    return result

@@ -2049,7 +2049,7 @@ namespace quiver
             const int item_slot = get()->get_item();
             if (item_slot >= 0 && you.inv[item_slot].defined())
                 you.m_quiver_history.set_quiver(you.inv[item_slot]);
-#ifdef USE_SOUND
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
             parse_sound(CHANGE_QUIVER_SOUND);
 #endif
         }

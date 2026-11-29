@@ -5,6 +5,7 @@ import errno
 import logging
 import os
 import random
+from pathlib import Path
 import signal
 import subprocess
 import time
@@ -746,7 +747,14 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         # start.
         return "allowed_with_hold" not in game or game["allowed_with_hold"]
 
-    def start_crawl(self, game_id):
+    def recovery_morgues(self, game_id):
+        """Only expose this player’s dumps and death snapshots for this game."""
+        if not self.username or game_id not in config.games or not config.games[game_id].get("recovery_engine"):
+            return {}
+        directory = Path(config.game_param(game_id, "morgue_path", username=self.username))
+        return util.player_morgues(directory, self.username)
+
+    def start_crawl(self, game_id, morgue=None):
         if config.get('dgl_mode') and game_id not in config.games:
             self.go_lobby()
             return
@@ -766,6 +774,13 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                 self.go_lobby()
             return
 
+        recovery = None
+        if morgue is not None:
+            recovery = self.recovery_morgues(game_id).get(morgue) if isinstance(morgue, str) else None
+            if not recovery:
+                self.send_message("recovery_error", reason="This morgue is unavailable.")
+                return
+
         self.game_id = game_id
 
         # invalidate cached save info for lobby
@@ -782,8 +797,13 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         from webtiles import process_handler
 
         if config.get('dgl_mode'):
+            if recovery and any(p.username == self.username and p.game_params.id == game_id
+                                for p in process_handler.processes.values()):
+                self.send_message("recovery_error", reason="This character is already playing.")
+                return
             self.process = process_handler.CrawlProcessHandler(
                             config.games[game_id], self.username, self.logger)
+            self.process.recovery = recovery
         else:
             self.process = process_handler.DGLLessCrawlProcessHandler(self.logger)
 
@@ -1271,7 +1291,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         self.send_message("go_admin")
 
     def get_rc(self, game_id):
-        if game_id not in config.games: return
+        if not self.username or game_id not in config.games: return
 
         self.reset_lobby_timeout()
 
@@ -1283,7 +1303,9 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         # Handle RC file not existing. IOError for py2, OSError for py3
         except (OSError, IOError):
             contents = ''
-        self.send_message("rcfile_contents", game_id = game_id, contents = contents)
+        self.send_message("rcfile_contents", game_id=game_id, contents=contents,
+                          engine=config.games[game_id].get("recovery_engine"),
+                          morgues=sorted(self.recovery_morgues(game_id), reverse=True))
 
     def set_rc(self, game_id, contents):
         rcfile_path = self.rcfile_path(game_id)

@@ -5,3 +5,6 @@ coverage-html-report/
 default.profraw
 coverage.profdata
 coverage.info
+
+# Separate checkout and build of the locally hosted bcrawl fork.
+/.bcrawl-web/

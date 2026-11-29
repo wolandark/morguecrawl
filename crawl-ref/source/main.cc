@@ -1100,7 +1100,15 @@ static void _input()
 
     if (you.pending_revival)
     {
-        revive();
+        if (you.props.erase("death_escape_revival"))
+        {
+            you.pending_revival = false;
+            set_hp(you.hp_max);
+            set_mp(you.max_magic_points);
+            mpr("You narrowly escape death!");
+        }
+        else
+            revive();
         bring_to_safety();
         redraw_screen();
         update_screen();

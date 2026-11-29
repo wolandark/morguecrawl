@@ -40,6 +40,8 @@
 #include "view.h"
 #include "wiz-mon.h"
 
+static level_id _wizard_level_target;
+
 #ifdef WIZARD
 static dungeon_feature_type _find_appropriate_stairs(bool down)
 {
@@ -92,8 +94,6 @@ void wizard_place_stairs(bool down)
     dungeon_terrain_changed(you.pos(), stairs);
 }
 
-static level_id _wizard_level_target = level_id();
-
 void wizard_level_travel(bool down)
 {
     dungeon_feature_type stairs = _find_appropriate_stairs(down);
@@ -126,12 +126,14 @@ void wizard_level_travel(bool down)
     _wizard_level_target = level_id();
 }
 
+#endif
+
 bool is_wizard_travel_target(const level_id l)
 {
     return _wizard_level_target.is_valid() && l == _wizard_level_target;
 }
 
-static void _wizard_go_to_level(const level_pos &pos)
+void go_to_level(const level_pos &pos)
 {
     dungeon_feature_type stair_taken =
         absdungeon_depth(pos.id.branch, pos.id.depth) > env.absdepth0 ?
@@ -177,6 +179,7 @@ static void _wizard_go_to_level(const level_pos &pos)
     _wizard_level_target = level_id();
 }
 
+#ifdef WIZARD
 void wizard_interlevel_travel()
 {
     string name;
@@ -189,7 +192,7 @@ void wizard_interlevel_travel()
         return;
     }
 
-    _wizard_go_to_level(pos);
+    go_to_level(pos);
 }
 
 dungeon_feature_type wizard_select_feature(bool mimic, bool allow_fprop)

@@ -671,6 +671,9 @@ const vector<GameOption*> game_options::build_options_list()
         new IntGameOption(SIMPLE_NAME(view_delay), DEFAULT_VIEW_DELAY, 0),
         new IntGameOption(SIMPLE_NAME(fail_severity_to_confirm), 3, -1, 5),
         new IntGameOption(SIMPLE_NAME(fail_severity_to_quiver), 3, -1, 5),
+        new BoolGameOption(SIMPLE_NAME(death_escape), false),
+        new BoolGameOption(SIMPLE_NAME(morgue_snapshots), false),
+        new BoolGameOption(SIMPLE_NAME(webtiles_map_zoom), true),
         new IntGameOption(SIMPLE_NAME(travel_delay), USING_DGL ? -1 : 20,
                           -1, 2000),
         new IntGameOption(SIMPLE_NAME(rest_delay), USING_DGL ? -1 : 0,
@@ -2279,6 +2282,9 @@ static const char* config_defaults[] =
     "defaults/glyph_colours.txt",
     "defaults/messages.txt",
     "defaults/misc.txt",
+#ifdef USE_TILE_WEB
+    "defaults/webtiles-sounds.txt",
+#endif
     "defaults/consumable_shortcuts.txt",
 };
 
@@ -3492,7 +3498,7 @@ sound_mapping::sound_mapping(const string &s)
         mprf(MSGCH_ERROR, "Options error: invalid sound mapping '%s'", s.c_str());
         return;
     }
-#if !(defined(USE_SOUND) && (defined(WINMM_PLAY_SOUNDS) || defined(SOUND_PLAY_COMMAND) || defined(USE_SDL)))
+#if !defined(USE_TILE_WEB) && !(defined(USE_SOUND) && (defined(WINMM_PLAY_SOUNDS) || defined(SOUND_PLAY_COMMAND) || defined(USE_SDL)))
     static bool _sound_warning_issued = false;
     if (!_sound_warning_issued)
     {
@@ -5576,6 +5582,7 @@ void game_options::write_webtiles_options(const string& name)
     // what is happening, and for future-proofing
     tiles.json_write_int("tile_viewport_scale", fixedp<int,100>(tile_viewport_scale).to_scaled());
     tiles.json_write_int("tile_map_scale", fixedp<int,100>(tile_map_scale).to_scaled());
+    tiles.json_write_bool("webtiles_map_zoom", webtiles_map_zoom);
     tiles.json_write_bool("tile_filter_scaling", tile_filter_scaling);
     tiles.json_write_bool("tile_water_anim", tile_water_anim);
     tiles.json_write_bool("tile_misc_anim", tile_misc_anim);

@@ -664,6 +664,7 @@ public:
     mon_threat_level_type monster_alert_min_threat;   // What is the minimum threat level to warn on?
 
     bool        pickup_thrown;  // Pickup thrown missiles
+    bool        death_escape, morgue_snapshots, webtiles_map_zoom;
     int         travel_delay;   // How long to pause between travel moves
     int         explore_delay;  // How long to pause between explore moves
     int         rest_delay;     // How long to pause between rest moves

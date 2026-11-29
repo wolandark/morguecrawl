@@ -17,6 +17,7 @@ bitary.o \
 branch.o \
 branch-data-json.o \
 bloodspatter.o \
+morgue-rebuild.o \
 chardump.o \
 cio.o \
 cloud.o \

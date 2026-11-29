@@ -36,6 +36,7 @@ int fdatasync(int fd);
 void usleep(unsigned long time);
 #endif
 
+bool publish_file(const char *source, const char *dest);
 int rename_u(const char *oldpath, const char *newpath);
 int unlink_u(const char *pathname);
 FILE *fopen_u(const char *path, const char *mode);

@@ -69,6 +69,7 @@ function ($, comm) {
 
     return {
         get: get_option,
+        ready: () => options !== null,
         set: set_option,
         send: send_option,
         clear: clear_options,

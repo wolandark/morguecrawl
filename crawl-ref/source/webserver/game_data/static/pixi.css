@@ -1,0 +1,102 @@
+.pixi-dungeon { position: absolute; pointer-events: none; }
+.pixi-zoom {
+    position: absolute;
+    right: 10px;
+    top: 6px;
+    display: flex;
+    align-items: center;
+    background: #181d21ed;
+    border: 1px solid #867355;
+    border-radius: 3px;
+    color: #dbcaa9;
+    font: 12px/1 monospace;
+}
+.pixi-zoom button {
+    background: transparent;
+    border: 0;
+    color: #f3dfb6;
+    cursor: pointer;
+    font: bold 18px/24px monospace;
+    width: 28px;
+}
+.pixi-zoom button:disabled { color: #766e62; cursor: default; }
+.pixi-zoom button:enabled:hover, .pixi-zoom button:focus-visible { background: #4b4032; }
+.pixi-zoom output { min-width: 4ch; text-align: center; }
+.pixi-client #dungeon { opacity: 0; }
+
+/* Field journal panels use the existing stat elements and menu hotkeys. */
+.pixi-client #right_column {
+    min-height: 100%;
+    background: linear-gradient(115deg, #182127, #111619 65%);
+    box-shadow: -1px 0 #7c6547, -5px 0 18px #0008;
+}
+.pixi-client #stats {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-top: 3px solid #b3955e;
+    border-bottom: 1px solid #74634c;
+    color: #e3dfd2;
+    background: linear-gradient(135deg, #293337, #151c20);
+}
+.pixi-client #stats_titleline {
+    font: bold 1.4em/1.18 Georgia, serif;
+    color: #f8dfaf;
+}
+.pixi-client #stats_species_god { color: #c9c5ad; }
+.pixi-client .stats_caption { color: #c8ad83; }
+.pixi-client #stats_hpline { margin-top: .45em; }
+.pixi-client #stats_mpline { margin-bottom: .45em; }
+.pixi-client #stats_hp_bar, .pixi-client #stats_mp_bar {
+    border-radius: .22em;
+    overflow: hidden;
+    background: #080c10;
+    outline: 1px solid #566268;
+}
+.pixi-client #stats_hp_bar_full { background: linear-gradient(#c28066, #a05243); }
+.pixi-client #stats_mp_bar_full { background: linear-gradient(#85c7cf, #477987); }
+.pixi-client #message_pane {
+    background: linear-gradient(100deg, #151d21, #101519);
+    box-shadow: inset 0 2px #6d5d45;
+}
+.pixi-client .ui-popup-outer {
+    background: linear-gradient(150deg, #243035, #12191d 65%);
+    border: 1px solid #c6ab79;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 4px #101518, inset 0 0 0 5px #595244, 0 12px 42px #000b;
+}
+.pixi-client .menu_title, .pixi-client .describe-item .header {
+    color: #f1d6a7;
+    padding: .45em .55em;
+    border-left: 3px solid #d6ad6a;
+    background: linear-gradient(90deg, #394344, #20292d);
+}
+.pixi-client .menu_contents li.selectable:nth-child(even) {
+    background-color: #ffffff08;
+}
+.pixi-client .menu_contents li.selectable.hovered {
+    background-color: #38494e;
+    box-shadow: inset 3px 0 #f3c47d;
+}
+
+/* Both renderers fit their canvases inside the same panel boundaries. */
+#normal { position: absolute; inset: 0; }
+#left_column { position: absolute; inset: 0 var(--sidebar-width) 0 0; }
+#right_column { width: var(--sidebar-width); height: 100%; overflow: auto; overflow-x: hidden; }
+#right_column, #messages_container { scrollbar-width: thin; scrollbar-color: #625c50 #171c1f; }
+#right_column #stats, #right_column #monster_list { box-sizing: border-box; width: 100%; }
+#left_column #message_pane { position: absolute; bottom: 0; height: var(--log-height); }
+#messages_container { overflow-y: auto; }
+#normal.map-without-sidebar #left_column { right: 0; }
+#normal.map-without-messages #message_pane { display: none; }
+.pane-divider {
+    position: absolute;
+    touch-action: none;
+    user-select: none;
+}
+.pane-divider::after { content: ""; position: absolute; background: #75634a; }
+.pane-divider:hover::after, .pane-divider:focus-visible::after, .pane-divider:active::after { background: #ebc884; }
+#sidebar-divider { top: 0; bottom: 0; right: var(--sidebar-width); width: 10px; transform: translateX(50%); cursor: col-resize; }
+#sidebar-divider::after { inset: 0 4px; }
+#messages-divider { left: 0; right: var(--sidebar-width); bottom: var(--log-height); height: 10px; transform: translateY(50%); cursor: row-resize; }
+#messages-divider::after { inset: 4px 0; }
+#normal.level-map .pane-divider { display: none; }

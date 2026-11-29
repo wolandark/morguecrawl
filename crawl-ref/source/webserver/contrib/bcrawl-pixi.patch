@@ -1,0 +1,453 @@
+diff --git a/crawl-ref/source/monster.cc b/crawl-ref/source/monster.cc
+index f07cc84..eb2be5b 100644
+--- a/crawl-ref/source/monster.cc
++++ b/crawl-ref/source/monster.cc
+@@ -4,6 +4,9 @@
+ **/
+ 
+ #include "AppHdr.h"
++#ifdef USE_TILE_WEB
++#include "tileweb.h"
++#endif
+ 
+ #include <algorithm>
+ #include <functional>
+@@ -4447,6 +4450,10 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
+         }
+ 
+         amount = min(amount, hit_points);
++#ifdef USE_TILE_WEB
++        if (you.can_see(*this))
++            tiles.combat_hit(pos(), amount);
++#endif
+         hit_points -= amount;
+ 
+         if (hit_points > max_hit_points)
+diff --git a/crawl-ref/source/ouch.cc b/crawl-ref/source/ouch.cc
+index 7278ae6..483ca01 100644
+--- a/crawl-ref/source/ouch.cc
++++ b/crawl-ref/source/ouch.cc
+@@ -4,6 +4,9 @@
+ **/
+ 
+ #include "AppHdr.h"
++#ifdef USE_TILE_WEB
++#include "tileweb.h"
++#endif
+ 
+ #include "ouch.h"
+ 
+@@ -898,6 +901,9 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
+         }
+         you.source_damage += dam;
+ 
++#ifdef USE_TILE_WEB
++        tiles.combat_hit(you.pos(), min(dam, you.hp));
++#endif
+         dec_hp(dam, true);
+ 
+         // Even if we have low HP messages off, we'll still give a
+diff --git a/crawl-ref/source/tileweb.cc b/crawl-ref/source/tileweb.cc
+index 18b836d..9899f35 100644
+--- a/crawl-ref/source/tileweb.cc
++++ b/crawl-ref/source/tileweb.cc
+@@ -291,6 +291,15 @@ void TilesFramework::send_message(const char *format, ...)
+     finish_message();
+ }
+ 
++void TilesFramework::combat_hit(coord_def pos, int damage)
++{
++    if (damage <= 0 || m_origin.equals(-1, -1) || m_dest_addrs.empty())
++        return;
++    pos -= m_origin;
++    send_message("{\"msg\":\"combat_hit\",\"x\":%d,\"y\":%d,\"damage\":%d}",
++                 pos.x, pos.y, damage);
++}
++
+ void TilesFramework::flush_messages()
+ {
+     if (_send_lock)
+diff --git a/crawl-ref/source/tileweb.h b/crawl-ref/source/tileweb.h
+index 554ff33..7260b19 100644
+--- a/crawl-ref/source/tileweb.h
++++ b/crawl-ref/source/tileweb.h
+@@ -146,6 +146,7 @@ public:
+     string get_message();
+     void write_message(PRINTF(1, ));
+     void finish_message();
++    void combat_hit(coord_def pos, int damage);
+     void send_message(PRINTF(1, ));
+     void flush_messages();
+ 
+diff --git a/crawl-ref/source/webserver/game_data/static/cell_renderer.js b/crawl-ref/source/webserver/game_data/static/cell_renderer.js
+index 6cbf9ad..027e9d4 100644
+--- a/crawl-ref/source/webserver/game_data/static/cell_renderer.js
++++ b/crawl-ref/source/webserver/game_data/static/cell_renderer.js
+@@ -91,6 +91,11 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+             this.ctx = this.element.getContext("2d");
+         },
+ 
++        player_doll: function(doll)
++        {
++            return this.spriteOverrides ? this.spriteOverrides.playerDoll(doll) : doll;
++        },
++
+         set_cell_size: function(w, h)
+         {
+             this.cell_width = Math.floor(w);
+@@ -179,7 +184,10 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+ 
+             // cell is basically a packed_cell + doll + mcache entries
+             if (options.get("tile_display_mode") == "tiles")
++            {
+                 this.draw_background(x, y, cell);
++                if (this.draw_tracks) this.draw_tracks(x, y, map_cell);
++            }
+ 
+             var fg_idx = cell.fg.value;
+             var is_in_water = in_water(cell);
+@@ -240,7 +248,8 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+             var renderer = this;
+             function draw_dolls()
+             {
+-                if ((fg_idx >= main.MAIN_MAX) && cell.doll)
++                const doll = fg_idx === tileinfo_player.PLAYER ? renderer.player_doll(cell.doll) : cell.doll;
++                if ((fg_idx >= main.MAIN_MAX) && doll)
+                 {
+                     var mcache_map = {};
+                     if (cell.mcache)
+@@ -248,7 +257,7 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+                         for (var i = 0; i < cell.mcache.length; ++i)
+                             mcache_map[cell.mcache[i][0]] = i;
+                     }
+-                    $.each(cell.doll, function (i, doll_part) {
++                    $.each(doll, function (i, doll_part) {
+                         var xofs = 0;
+                         var yofs = 0;
+                         if (mcache_map[doll_part[0]] !== undefined)
+@@ -273,6 +282,7 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+                 }
+             }
+ 
++            const finishFigure = this.begin_figure && this.begin_figure(x, y, fg_idx);
+             if (is_in_water && options.get("tile_display_mode") == "tiles")
+             {
+                 this.ctx.save();
+@@ -317,7 +327,7 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+                 }
+             }
+ 
+-            this.draw_foreground(x, y, map_cell);
++            this.draw_foreground(x, y, map_cell, finishFigure);
+ 
+             // draw clouds over stuff
+             if (fg_idx && cell.cloud.value
+@@ -719,7 +729,7 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+             this.draw_ray(x, y, cell);
+         },
+ 
+-        draw_foreground: function(x, y, map_cell)
++        draw_foreground: function(x, y, map_cell, finishFigure)
+         {
+             var cell = map_cell.t;
+             var fg = cell.fg;
+@@ -779,6 +789,8 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+                 this.draw_ray(x, y, cell);
+             }
+ 
++            if (finishFigure) finishFigure();
++
+             if (fg.NET)
+                 this.draw_icon(icons.TRAP_NET, x, y);
+ 
+@@ -986,12 +998,12 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+                 this.draw_icon(icons.CURSOR3, x, y);
+             }
+ 
+-            if (cell.travel_trail & 0xF)
++            if (!this.draw_tracks && (cell.travel_trail & 0xF))
+             {
+                 this.draw_icon(icons.TRAVEL_PATH_FROM +
+                                (cell.travel_trail & 0xF) - 1, x, y);
+             }
+-            if (cell.travel_trail & 0xF0)
++            if (!this.draw_tracks && (cell.travel_trail & 0xF0))
+             {
+                 this.draw_icon(icons.TRAVEL_PATH_TO +
+                                ((cell.travel_trail & 0xF0) >> 4) - 1, x, y);
+@@ -1027,6 +1039,10 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+         // Helper functions for drawing from specific textures
+         draw_tile: function(idx, x, y, mod, ofsx, ofsy, y_max, centre)
+         {
++            if (this.spriteOverrides && this.spriteOverrides.paint(this.ctx, mod, idx,
++                    x + (ofsx || 0) * this.x_scale, y + (ofsy || 0) * this.y_scale,
++                    this.cell_width, this.cell_height, y_max || 32))
++                return;
+             var info = mod.get_tile_info(idx);
+             var img = get_img(mod.get_img(idx));
+             if (!info)
+diff --git a/crawl-ref/source/webserver/game_data/static/display.js b/crawl-ref/source/webserver/game_data/static/display.js
+index 1cea516..afc2ce3 100644
+--- a/crawl-ref/source/webserver/game_data/static/display.js
++++ b/crawl-ref/source/webserver/game_data/static/display.js
+@@ -123,6 +123,10 @@ function ($, comm, map_knowledge, view_data, monster_list, minimap,
+     }
+ 
+     comm.register_handlers({
++        "combat_hit": function(data) {
++            if (dungeon_renderer.pixi && dungeon_renderer.in_view(data.x, data.y))
++                dungeon_renderer.pixi.hit(data);
++        },
+         "map": handle_map_message,
+         "overlay": handle_overlay_message,
+         "clear_overlays": clear_overlays,
+diff --git a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+index 6068868..da1b85d 100644
+--- a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
++++ b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+@@ -1,5 +1,5 @@
+-define(["jquery", "./cell_renderer", "./map_knowledge", "./options", "./tileinfo-dngn", "./util", "./view_data", "./enums"],
+-function ($, cr, map_knowledge, options, dngn, util, view_data, enums) {
++define(["require", "jquery", "./cell_renderer", "./map_knowledge", "./options", "./tileinfo-dngn", "./util", "./view_data", "./enums"],
++function (require, $, cr, map_knowledge, options, dngn, util, view_data, enums) {
+     "use strict";
+     var global_anim_counter = 0;
+ 
+@@ -94,7 +94,8 @@ function ($, cr, map_knowledge, options, dngn, util, view_data, enums) {
+                 // cell dimensions need to be similarly scaled for purposes of
+                 // getting the selected cell.
+                 var ratio = window.devicePixelRatio;
+-                var loc = {
++                var rect = this.element.getBoundingClientRect();
++                var loc = this.pixi ? this.pixi.cellAt(ev.clientX - rect.left, ev.clientY - rect.top) : {
+                     x: Math.round(ev.clientX / (this.cell_width / ratio) + this.view.x - 0.5),
+                     y: Math.round(ev.clientY / (this.cell_height / ratio) + this.view.y - 0.5)
+                 };
+@@ -271,9 +272,10 @@ function ($, cr, map_knowledge, options, dngn, util, view_data, enums) {
+             else
+                 this.set_cell_size(cell_size.w, cell_size.h);
+ 
+-            if (this.browser_zoom && this.browser_zoom !== 1)
+-                this.set_cell_size(Math.max(1, Math.round(this.cell_width * this.browser_zoom)),
+-                                   Math.max(1, Math.round(this.cell_height * this.browser_zoom)));
++            const zoom = this.pixi ? this.pixi.layoutScale : this.browser_zoom;
++            if (zoom && zoom !== 1)
++                this.set_cell_size(Math.max(1, Math.round(this.cell_width * zoom)),
++                                   Math.max(1, Math.round(this.cell_height * zoom)));
+             var view_width = Math.floor(width * ratio / this.cell_width);
+             var view_height = Math.floor(height * ratio / this.cell_height);
+             this.set_size(view_width, view_height);
+@@ -285,8 +287,28 @@ function ($, cr, map_knowledge, options, dngn, util, view_data, enums) {
+                 (cy >= this.view.y) && (this.view.y + this.rows > cy);
+         },
+ 
++        scaled_size: function() {
++            return {width: this.cell_width, height: this.cell_height};
++        },
++
++        render_grid_cell: function(cx, cy) {
++            if (this.in_view(cx, cy))
++                this.render_cell(cx, cy, (cx-this.view.x)*this.cell_width,
++                                 (cy-this.view.y)*this.cell_height);
++        },
++
++        render_cell: function(cx, cy, x, y, mapCell, cell) {
++            if (this === renderer && this.pixi) {
++                mapCell = mapCell || map_knowledge.get(cx, cy);
++                this.pixi.draw(cx, cy, mapCell, cell || mapCell.t);
++            } else {
++                cr.DungeonCellRenderer.prototype.render_cell.call(this, cx, cy, x, y, mapCell, cell);
++            }
++        },
++
+         clear: function()
+         {
++            if (this.pixi) this.pixi.clear();
+             this.ctx.fillStyle = "black";
+             this.ctx.fillRect(0, 0, this.element.width, this.element.height);
+         },
+@@ -345,6 +367,7 @@ function ($, cr, map_knowledge, options, dngn, util, view_data, enums) {
+ 
+         draw_overlay: function(idx, x, y)
+         {
++            if (this.pixi) return this.pixi.overlay(idx, x, y);
+             if (this.in_view(x, y))
+                 this.draw_main(idx,
+                                (x - this.view.x) * this.cell_width,
+@@ -399,11 +422,42 @@ function ($, cr, map_knowledge, options, dngn, util, view_data, enums) {
+         renderer.view = { x: 0, y: 0 };
+         renderer.view_center = { x: 0, y: 0 };
+ 
+-        renderer.init($("#dungeon")[0]);
++        const canvas = $("#dungeon")[0];
++        renderer.init(canvas);
++        if (new URLSearchParams(location.search).get("renderer") !== "classic") {
++            require(["./pixi_view"], function (create) {
++                if (!canvas.isConnected || renderer.element !== canvas) return;
++                function redraw() {
++                    for (let y = renderer.view.y; y < renderer.view.y + renderer.rows; ++y)
++                        for (let x = renderer.view.x; x < renderer.view.x + renderer.cols; ++x)
++                            renderer.render_grid_cell(x, y);
++                }
++                function fallback() {
++                    renderer.pixi.dispose();
++                    renderer.pixi = null;
++                    $(document).triggerHandler("dungeon_refit");
++                    redraw();
++                    $(canvas).triggerHandler("map_zoom");
++                }
++                try {
++                    renderer.pixi = create(renderer, fallback, () => window.devicePixelRatio);
++                    $(document).triggerHandler("dungeon_refit");
++                    redraw();
++                    $(canvas).triggerHandler("map_zoom");
++                } catch (error) {
++                    if (renderer.pixi) fallback();
++                    console.warn("Using the classic dungeon renderer", error);
++                }
++            }, error => console.warn("PixiJS unavailable, using classic renderer", error));
++        }
+     });
+ 
+     $(document).off("game_cleanup.dungeon_renderer")
+         .on("game_cleanup.dungeon_renderer", function () {
++            if (renderer.pixi) {
++                renderer.pixi.dispose();
++                renderer.pixi = null;
++            }
+             if (anim_interval)
+             {
+                 clearTimeout(anim_interval);
+diff --git a/crawl-ref/source/webserver/game_data/static/game.js b/crawl-ref/source/webserver/game_data/static/game.js
+index fb45d38..6036cbe 100644
+--- a/crawl-ref/source/webserver/game_data/static/game.js
++++ b/crawl-ref/source/webserver/game_data/static/game.js
+@@ -15,14 +15,19 @@ function ($, comm, client, dungeon_renderer, display, minimap, enums, messages,
+         if (!layout_parameters || !options.get("webtiles_map_zoom")) return;
+         zoom = Math.max(50, Math.min(400, zoom + delta));
+         dungeon_renderer.browser_zoom = zoom / 100;
++        refitDungeon();
++    }
++    function refitDungeon() {
++        if (!layout_parameters) return;
+         dungeon_renderer.fit_to(layout_parameters.remaining_width,
+                                 layout_parameters.remaining_height, show_diameter);
+         display.invalidate(true);
+         display.display();
+         minimap.update_overlay();
+     }
++    $(document).on("dungeon_refit", refitDungeon);
+     function zoomKey(ev) {
+-        if (ui_state !== enums.ui.NORMAL || !layout_parameters
++        if (dungeon_renderer.pixi || ui_state !== enums.ui.NORMAL || !layout_parameters
+             || ev.target.matches?.("input, textarea, [contenteditable=true]")
+             || (ev.code !== "NumpadAdd" && ev.code !== "NumpadSubtract")
+             || !options.get("webtiles_map_zoom")) return;
+@@ -35,7 +40,7 @@ function ($, comm, client, dungeon_renderer, display, minimap, enums, messages,
+         document.addEventListener("keydown", zoomKey, true);
+         const canvas = document.querySelector("#dungeon");
+         canvas.addEventListener("wheel", function (ev) {
+-            if (ev.ctrlKey || ev.metaKey || !options.get("webtiles_map_zoom")) return;
++            if (dungeon_renderer.pixi || ev.ctrlKey || ev.metaKey || !options.get("webtiles_map_zoom")) return;
+             ev.preventDefault();
+             adjustZoom(ev.deltaY < 0 ? 10 : -10);
+         }, {passive: false});
+diff --git a/crawl-ref/source/webserver/game_data/static/minimap.js b/crawl-ref/source/webserver/game_data/static/minimap.js
+index f509cd3..82ba3ff 100644
+--- a/crawl-ref/source/webserver/game_data/static/minimap.js
++++ b/crawl-ref/source/webserver/game_data/static/minimap.js
+@@ -21,15 +21,19 @@ function ($, map_knowledge, dungeon_renderer, view_data,
+ 
+     function update_overlay()
+     {
++        if (!overlay_ctx || !options.ready()) return;
+         // Update the minimap overlay
+         var view = dungeon_renderer.view;
++        const zoom = dungeon_renderer.pixi ? dungeon_renderer.pixi.zoom : 1;
++        const cols = dungeon_renderer.cols, rows = dungeon_renderer.rows;
++        const left = view.x + (Math.floor(cols/2)+.5)*(1-1/zoom);
++        const top = view.y + (Math.floor(rows/2)+.5)*(1-1/zoom);
+         overlay_ctx.clearRect(0, 0, overlay.width, overlay.height);
+         overlay_ctx.strokeStyle =
+             vcolour_to_css_colour(options.get("tile_window_col"));
+-        overlay_ctx.strokeRect(display_x + (view.x - cell_x) * cell_w + 0.5,
+-                               display_y + (view.y - cell_y) * cell_h + 0.5,
+-                               dungeon_renderer.cols * cell_w - 1,
+-                               dungeon_renderer.rows * cell_h - 1);
++        overlay_ctx.strokeRect(display_x + (left - cell_x) * cell_w + 0.5,
++                               display_y + (top - cell_y) * cell_h + 0.5,
++                               cols * cell_w / zoom - 1, rows * cell_h / zoom - 1);
+     }
+ 
+     function fit_to(width)
+@@ -227,6 +231,7 @@ function ($, map_knowledge, dungeon_renderer, view_data,
+ 
+     $(document).bind("game_init", function () {
+         cell_x = cell_y = display_x = display_y = 0;
++        $("#dungeon").on("map_zoom", update_overlay);
+ 
+         $("#minimap_overlay")
+             .mousedown(minimap_farview)
+diff --git a/crawl-ref/source/webserver/game_data/static/options.js b/crawl-ref/source/webserver/game_data/static/options.js
+index 15440bb..2675213 100644
+--- a/crawl-ref/source/webserver/game_data/static/options.js
++++ b/crawl-ref/source/webserver/game_data/static/options.js
+@@ -64,6 +64,7 @@ function ($, comm) {
+ 
+     return {
+         get: get_option,
++        ready: () => options !== null,
+         set: set_option,
+         clear: clear_options,
+         add_listener: add_listener,
+diff --git a/crawl-ref/source/webserver/game_data/static/player.js b/crawl-ref/source/webserver/game_data/static/player.js
+index 67260c5..1d2d423 100644
+--- a/crawl-ref/source/webserver/game_data/static/player.js
++++ b/crawl-ref/source/webserver/game_data/static/player.js
+@@ -447,6 +447,7 @@ function ($, comm, enums, map_knowledge, messages, options) {
+         delete data.msg;
+ 
+         $.extend(player, data);
++        if (data.pos) $("#dungeon").triggerHandler("player_move", [data.pos]);
+ 
+         if ("time" in data)
+         {
+diff --git a/crawl-ref/source/webserver/game_data/static/ui-layouts.js b/crawl-ref/source/webserver/game_data/static/ui-layouts.js
+index 636edbe..52ee980 100644
+--- a/crawl-ref/source/webserver/game_data/static/ui-layouts.js
++++ b/crawl-ref/source/webserver/game_data/static/ui-layouts.js
+@@ -418,7 +418,8 @@ function ($, comm, client, ui, enums, cr, util, scroller, main, gui, player) {
+         util.init_canvas($canvas[0], renderer.cell_width, renderer.cell_height);
+         renderer.init($canvas[0]);
+ 
+-        if ((desc.fg_idx >= main.MAIN_MAX) && desc.doll)
++        const doll = desc.fg_idx === player.PLAYER ? renderer.player_doll(desc.doll) : desc.doll;
++        if ((desc.fg_idx >= main.MAIN_MAX) && doll)
+         {
+             var mcache_map = {};
+             if (desc.mcache)
+@@ -426,9 +427,9 @@ function ($, comm, client, ui, enums, cr, util, scroller, main, gui, player) {
+                 for (var i = 0; i < desc.mcache.length; ++i)
+                     mcache_map[desc.mcache[i][0]] = i;
+             }
+-            $.each(desc.doll, function (i, doll_part) {
++            $.each(doll, function (i, doll_part) {
+                 var xofs = 0;
+-                var yofs = Math.max(0, player.get_tile_info(desc.doll[0][0]).h - 32);
++                var yofs = Math.max(0, player.get_tile_info(doll[0][0]).h - 32);
+                 if (mcache_map[doll_part[0]] !== undefined)
+                 {
+                     var mind = mcache_map[doll_part[0]];
+diff --git a/crawl-ref/source/webserver/game_data/templates/game.html b/crawl-ref/source/webserver/game_data/templates/game.html
+index dc08124..c20d696 100644
+--- a/crawl-ref/source/webserver/game_data/templates/game.html
++++ b/crawl-ref/source/webserver/game_data/templates/game.html
+@@ -15,6 +15,8 @@
+ <link rel="stylesheet" type="text/css" href="/gamedata/{{ version }}/style.css">
+ <link rel="stylesheet" type="text/css" href="/gamedata/{{ version }}/simplebar.css">
+ 
++<link rel="stylesheet" href="/gamedata/{{ version }}/pixi.css">
++
+ <div id="crt" style="display: none;"></div>
+ 
+ <div id="normal" style="display: none;">

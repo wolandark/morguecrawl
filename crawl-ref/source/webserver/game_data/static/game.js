@@ -1,8 +1,8 @@
-define(["jquery", "exports", "comm", "client", "key_conversion", "./dungeon_renderer",
+define(["pane_layout", "jquery", "exports", "comm", "client", "key_conversion", "./dungeon_renderer",
         "./display", "./minimap", "./enums", "./messages", "./options",
         "./mouse_control", "./text", "./menu", "./action_panel",  "./player",
         "./ui","./ui-layouts"],
-function ($, exports, comm, client, key_conversion, dungeon_renderer, display,
+function (createPaneLayout, $, exports, comm, client, key_conversion, dungeon_renderer, display,
         minimap, enums, messages, options, mouse_control) {
     "use strict";
 
@@ -87,10 +87,31 @@ function ($, exports, comm, client, key_conversion, dungeon_renderer, display,
         return false;
     }
 
+    let fitPanes;
+    $(document).on("game_init", function () {
+        fitPanes = createPaneLayout(document.querySelector("#normal"), function () {
+            if (!layout_parameters || ui_state !== enums.ui.NORMAL) return;
+            fit_panels(layout_parameters);
+            display.invalidate(true);
+            display.display();
+            minimap.update_overlay();
+        });
+    });
+
+    function fit_panels(params)
+    {
+        const size = fitPanes(params.window_width, params.window_height, enums.stat_width, msg_height);
+        params.remaining_width = size.width;
+        params.remaining_height = size.height;
+        dungeon_renderer.fit_to(size.width, size.height, show_diameter);
+        minimap.fit_to(size.sidebar, params);
+        $("#mobile_input input").width(size.width - 12);
+    }
+
     function layout(params, force)
     {
-        var window_width = params.window_width = $(window).width();
-        var window_height = params.window_height = $(window).height();
+        params.window_width = $(window).width();
+        params.window_height = $(window).height();
 
         if (!force && !layout_params_differ(layout_parameters, params))
             return false;
@@ -100,50 +121,8 @@ function ($, exports, comm, client, key_conversion, dungeon_renderer, display,
         var state = ui_state;
         set_ui_state(enums.ui.NORMAL);
 
-        // Determine width of stats area
-
-        var old_stats = $("#stats").contents().detach();
-        var s = "";
-        for (var i = 0; i < enums.stat_width; i++)
-            s = s + "&nbsp;";
-        $("#stats").html(s);
-        var stat_width_px = $("#stats").outerWidth();
-        $("#stats").empty().append(old_stats);
-
-        // Determine height of messages area
-
-        // need to clone this, not copy html, since there can be event handlers
-        // embedded in here on an input box.
-        var old_messages = $("#messages").clone(true);
-        var old_scroll_top = $("#messages_container").scrollTop();
-        s = "";
-        for (var i = 0; i < msg_height+1; i++)
-            s = s + "<br>";
-        $("#messages").html(s);
-        var msg_height_px = $("#messages").outerHeight();
-        $("#messages").replaceWith(old_messages);
-        $("#messages_container").scrollTop(old_scroll_top);
-
-        var remaining_width = window_width - stat_width_px;
-        var remaining_height = window_height - msg_height_px;
-
-        layout_parameters.remaining_width = remaining_width;
-        layout_parameters.remaining_height = remaining_height;
-
-        // Position controls
         client.set_layer("normal");
-        $("#messages_container").css({
-            "max-height": msg_height_px*msg_height/(msg_height+1),
-            "width": remaining_width
-        });
-        dungeon_renderer.fit_to(remaining_width, remaining_height,
-                                show_diameter);
-
-        minimap.fit_to(stat_width_px, layout_parameters);
-
-        $("#stats").width(stat_width_px);
-        $("#monster_list").width(stat_width_px);
-        $("#mobile_input input").width(remaining_width-12); // 2*padding+2*border
+        fit_panels(params);
 
         // Go back to the old layer
         set_ui_state(state);
@@ -188,6 +167,15 @@ function ($, exports, comm, client, key_conversion, dungeon_renderer, display,
         }
     }
 
+    $(document).on("dungeon_refit", function () {
+        if (!layout_parameters) return;
+        dungeon_renderer.fit_to(layout_parameters.remaining_width,
+                                layout_parameters.remaining_height, show_diameter);
+        display.invalidate(true);
+        display.display();
+        minimap.update_overlay();
+    });
+
     options.add_listener(function () {
         minimap.init_options();
         if (layout_parameters)
@@ -202,6 +190,9 @@ function ($, exports, comm, client, key_conversion, dungeon_renderer, display,
     {
         // Toggles the dungeon view for X map mode
         if (layout_parameters == null) return;
+        $("#normal").toggleClass("level-map", full)
+            .toggleClass("map-without-sidebar", full && options.get("tile_level_map_hide_sidebar") === true)
+            .toggleClass("map-without-messages", full && options.get("tile_level_map_hide_messages") === true);
         if (full)
         {
             var width = layout_parameters.remaining_width;

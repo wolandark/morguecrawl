@@ -1,6 +1,6 @@
-define(["require", "jquery", "comm", "./cell_renderer", "./map_knowledge", "./options",
+define(["require", "visuals", "jquery", "comm", "./cell_renderer", "./map_knowledge", "./options",
     "./tileinfo-dngn", "./util", "./view_data", "./enums", "./mouse_control"],
-function (require, $, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
+function (require, visuals, $, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
     mouse_control) {
     "use strict";
     var global_anim_counter = 0;
@@ -311,6 +311,10 @@ function (require, $, comm, cr, map_knowledge, options, dngn, util, view_data, e
             else
                 this.set_cell_size(cell_size.w, cell_size.h);
 
+            if (this.pixi && this.pixi.layoutScale < 1) {
+                this.set_cell_size(Math.max(1, Math.round(this.cell_width * this.pixi.layoutScale)),
+                                   Math.max(1, Math.round(this.cell_height * this.pixi.layoutScale)));
+            }
             var view_width = Math.floor(width / this.cell_width);
             var view_height = Math.floor(height / this.cell_height);
             this.set_size(view_width, view_height);
@@ -423,6 +427,7 @@ function (require, $, comm, cr, map_knowledge, options, dngn, util, view_data, e
 
     var renderer = new DungeonViewRenderer();
     var anim_interval = null;
+    let stopVisuals;
 
     function update_animation_interval()
     {
@@ -450,38 +455,13 @@ function (require, $, comm, cr, map_knowledge, options, dngn, util, view_data, e
 
         const canvas = $("#dungeon")[0];
         renderer.init(canvas);
-        if (new URLSearchParams(location.search).get("renderer") !== "classic") {
-            require(["./pixi_view"], function (create) {
-                if (!canvas.isConnected || renderer.element !== canvas) return;
-                function redraw() {
-                    for (let y = renderer.view.y; y < renderer.view.y + renderer.rows; ++y)
-                        for (let x = renderer.view.x; x < renderer.view.x + renderer.cols; ++x)
-                            renderer.render_grid_cell(x, y);
-                }
-                function fallback() {
-                    renderer.pixi.dispose();
-                    renderer.pixi = null;
-                    redraw();
-                    $(canvas).triggerHandler("map_zoom");
-                }
-                try {
-                    renderer.pixi = create(renderer, fallback);
-                    redraw();
-                    $(canvas).triggerHandler("map_zoom");
-                } catch (error) {
-                    if (renderer.pixi) fallback();
-                    console.warn("Using the classic dungeon renderer", error);
-                }
-            }, error => console.warn("PixiJS unavailable, using classic renderer", error));
-        }
+        stopVisuals = visuals.start("dcss", require, renderer, cr.DungeonCellRenderer.prototype);
     });
 
     $(document).off("game_cleanup.dungeon_renderer")
         .on("game_cleanup.dungeon_renderer", function () {
-            if (renderer.pixi) {
-                renderer.pixi.dispose();
-                renderer.pixi = null;
-            }
+            if (stopVisuals) stopVisuals();
+            stopVisuals = null;
             if (anim_interval)
             {
                 clearTimeout(anim_interval);

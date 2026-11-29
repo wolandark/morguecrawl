@@ -280,7 +280,7 @@ static shared_ptr<quiver::action> _fire_prompt_for_item()
         return nullptr;
 
     // should this sound happen for `f` too? Not sure what the intent is
-#ifdef USE_SOUND
+#if defined(USE_SOUND) || defined(USE_TILE_WEB)
     parse_sound(FIRE_PROMPT_SOUND);
 #endif
 

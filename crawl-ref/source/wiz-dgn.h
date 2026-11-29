@@ -24,6 +24,7 @@ void wizard_list_branches();
 void wizard_map_level();
 void wizard_place_stairs(bool down);
 void wizard_level_travel(bool down);
+void go_to_level(const level_pos &pos);
 void wizard_interlevel_travel();
 void wizard_list_levels();
 void wizard_recreate_level();

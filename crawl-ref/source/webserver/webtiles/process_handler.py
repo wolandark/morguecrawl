@@ -99,6 +99,7 @@ def watch_socket_dirs():
 
 class CrawlProcessHandlerBase(object):
     def __init__(self, game_params, username, logger):
+        self.recovery = None
         self.game_params = game_params
         self.username = username
         self.logger = logging.LoggerAdapter(logger, {})
@@ -928,8 +929,16 @@ class CrawlProcessHandler(CrawlProcessHandlerBase):
         call = self._base_call() + ["-webtiles-socket", self.socketpath,
                                     "-await-connection"]
 
+        env = dict(game.templated("env", username=self.username, default={}))
+        if self.recovery:
+            if game.get("recovery_engine") == "bcrawl":
+                call += ["-resurrect" if self.recovery.endswith(".cs") else "-rebuild", self.recovery]
+            else:
+                env["CRAWL_RECOVER_MORGUE"] = self.recovery
+
         ttyrec_path = self.config_path("ttyrec_path")
         if ttyrec_path and config.get('enable_ttyrecs'):
+            os.makedirs(ttyrec_path, exist_ok=True)
             self.ttyrec_filename = os.path.join(ttyrec_path, self.lock_basename)
 
         processes[os.path.abspath(self.socketpath)] = self
@@ -945,7 +954,7 @@ class CrawlProcessHandler(CrawlProcessHandlerBase):
             self.process = TerminalRecorder(call,
                                             self.logger,
                                             config.get('recording_term_size'),
-                                            env_vars = game.templated("env", username=self.username, default={}),
+                                            env_vars = env,
                                             game_cwd = game.templated("cwd", username=self.username, default=None),)
             self.process.end_callback = self._on_process_end
             self.process.output_callback = self._on_process_output

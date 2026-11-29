@@ -475,6 +475,16 @@ vector<string> get_dir_files(const string &dirname)
     return files;
 }
 
+// Atomically publish a complete file, leaving an existing destination intact.
+bool publish_file(const char *source, const char *dest)
+{
+#ifdef TARGET_OS_WINDOWS
+    return MoveFileExW(OUTW(source), OUTW(dest), 0);
+#else
+    return link(OUTS(source), OUTS(dest)) == 0;
+#endif
+}
+
 int rename_u(const char *oldpath, const char *newpath)
 {
 #ifdef TARGET_OS_WINDOWS

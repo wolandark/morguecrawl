@@ -1,7 +1,7 @@
-define(["exports", "jquery", "key_conversion", "chat", "comm",
+define(["exports", "jquery", "key_conversion", "chat", "comm", "visuals",
         "contrib/jquery.cookie", "contrib/jquery.tablesorter",
         "contrib/jquery.waitforimages", "contrib/inflate"],
-function (exports, $, key_conversion, chat, comm) {
+function (exports, $, key_conversion, chat, comm, visuals) {
 
     // Need to keep this global for backwards compatibility :(
     window.current_layer = "crt";
@@ -189,6 +189,8 @@ function (exports, $, key_conversion, chat, comm) {
             else
                 $("#" + l).hide();
         });
+        $('meta[name="viewport"]').attr("content", layer == "lobby"
+            ? "width=device-width, initial-scale=1.0" : "width=860, initial-scale=1.0");
         current_layer = layer;
 
         chat.reset_visibility(in_game());
@@ -508,7 +510,7 @@ function (exports, $, key_conversion, chat, comm) {
     {
         var username = data.username;
         hide_prompt();
-        $("#login_message").html("Logged in as " + username);
+        $("#login_message").text("Logged in as ").append($("<span>").text(username));
         current_user = username;
         admin_user = data.admin;
         hide_dialog();
@@ -661,7 +663,8 @@ function (exports, $, key_conversion, chat, comm) {
         elem.stop(true, true).fadeIn(100, function () {
             elem.focus();
         });
-        center_element(elem);
+        if (!elem.parent().is("#lobby"))
+            center_element(elem);
         $("#overlay").show();
     }
     function center_element(elem)
@@ -1005,6 +1008,17 @@ function (exports, $, key_conversion, chat, comm) {
         editing_rc = id;
     }
 
+    let forkEngine, pendingMorgue;
+    function sync_option_controls() {
+        const rc = $("#rc_file_contents").val();
+        $("#fork_options [data-rc]").each(function () {
+            const key = this.dataset.rc;
+            const matches = [...rc.matchAll(new RegExp("^\\s*" + key + "\\s*=\\s*(true|false)\\s*(?:#.*)?$", "gmi"))];
+            this.checked = matches.length ? matches[matches.length - 1][1].toLowerCase() === "true"
+                : key === "webtiles_map_zoom" || (forkEngine === "bcrawl" && key !== "sounds_on");
+        });
+    }
+
     function rcfile_contents(data)
     {
         // Ignores wrong rcfile if on a slow connection we clicked two different
@@ -1012,12 +1026,34 @@ function (exports, $, key_conversion, chat, comm) {
         if (data.game_id && data.game_id !== editing_rc)
             return;
         $("#rc_file_contents").val(data.contents);
+        forkEngine = data.engine;
+        $("#fork_options [data-visual]").each(function () {
+            this.checked = visuals.enabled(forkEngine, this.dataset.visual);
+        });
+        $("#fork_options").prop("hidden", !forkEngine);
+        sync_option_controls();
+        const select = $("#recover_morgue").empty();
+        for (const file of data.morgues || []) {
+            const kind = file.endsWith(".cs") ? "Exact snapshot" : "Rebuild from text";
+            select.append(new Option(kind + " — " + file, file));
+        }
+        const newest = select.val();
+        if (newest && newest.endsWith(".txt")) {
+            const snapshot = newest.slice(0, -4) + ".cs";
+            if (data.morgues.includes(snapshot)) select.val(snapshot);
+        }
+        $("#morgue_picker").prop("hidden", !select.children().length);
         show_dialog("#rc_edit");
-        $("#rc_file_contents").focus();
+        $(forkEngine ? "#rc_title" : "#rc_file_contents").focus();
     }
 
     function send_rc()
     {
+        if (forkEngine) {
+            $("#fork_options [data-visual]").each(function () {
+                visuals.save(forkEngine, this.dataset.visual, this.checked);
+            });
+        }
         send_message("set_rc", {
             game_id: editing_rc,
             contents: $("#rc_file_contents").val()
@@ -1418,8 +1454,9 @@ function (exports, $, key_conversion, chat, comm) {
         {
             var game_id = play[1];
             send_message("play", {
-                game_id: game_id
+                game_id: game_id, morgue: pendingMorgue
             });
+            pendingMorgue = undefined;
         }
         else
         {
@@ -1430,6 +1467,15 @@ function (exports, $, key_conversion, chat, comm) {
     function set_game_links(data)
     {
         $("#play_now").html(data.content);
+        const editions = document.getElementById("new_game_editions");
+        const choices = document.getElementById("new_game_choices");
+        choices.replaceChildren();
+        if (editions)
+            choices.append(editions.content);
+        $("#new_game_button").click(function () {
+            show_dialog("#new_game");
+            $("#new_game_choices a, #new_game button").first().focus();
+        });
         $("#play_now .edit_rc_link").click(function (ev) {
             // $(this).data("game_id") will return a number for values like
             // "0.24", so explicitly coerce to string.
@@ -1611,6 +1657,14 @@ function (exports, $, key_conversion, chat, comm) {
         "watching_started": watching_started,
 
         "rcfile_contents": rcfile_contents,
+        "recovery_error": function (data) {
+            location.hash = "#lobby";
+            window.alert(data.reason);
+        },
+        "game_sound": function (data) {
+            if (!watching && /^[a-z]+_[0-9]{3}\.wav$/.test(data.file))
+                new Audio("/static/bcrawl-sounds/" + data.file).play().catch(() => {});
+        },
 
         "game_client": receive_game_client,
 
@@ -1638,6 +1692,7 @@ function (exports, $, key_conversion, chat, comm) {
         });
 
         $(".hide_dialog").click(hide_dialog);
+        $("#new_game_choices").on("click", "a", hide_dialog);
 
         $("#login_form").bind("submit", login);
         $("#logout_link").bind("click", logout);
@@ -1669,6 +1724,28 @@ function (exports, $, key_conversion, chat, comm) {
         }
 
         $("#rc_edit_form").bind("submit", send_rc);
+        $("#rc_file_contents").on("input", sync_option_controls);
+        $("#fork_options [data-rc]").on("change", function () {
+            const rc = $("#rc_file_contents"), key = this.dataset.rc;
+            // Only replace our own trailing block; leave hand-written RC and Lua intact.
+            const marker = "# WebTiles game options";
+            const lines = rc.val().trimEnd().split("\n");
+            let start = lines.lastIndexOf(marker);
+            if (start < 0 || lines.slice(start + 1).some(line =>
+                !/^(death_escape|morgue_snapshots|sounds_on|webtiles_map_zoom) = (true|false)$/.test(line))) {
+                lines.push(marker);
+                start = lines.length - 1;
+            }
+            const other = lines.slice(start + 1).filter(line => !line.startsWith(key + " = "));
+            rc.val([...lines.slice(0, start + 1), ...other, key + " = " + this.checked, ""].join("\n"));
+        });
+        $("#recover_play").click(function () {
+            const morgue = $("#recover_morgue").val();
+            if (!morgue) return;
+            send_rc();
+            pendingMorgue = morgue;
+            location.hash = "#play-" + editing_rc;
+        });
 
         $("#force_terminate_no").click(force_terminate_no);
         $("#force_terminate_yes").click(force_terminate_yes);
