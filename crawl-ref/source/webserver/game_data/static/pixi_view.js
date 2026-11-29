@@ -44,6 +44,10 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
         const stage = new PIXI.Container();
         const world = stage.addChild(new PIXI.Container());
         world.sortableChildren = true;
+        // A sliding actor can overlap several cells. Draw all terrain before actors.
+        const terrain = world.addChild(new PIXI.Container());
+        terrain.zIndex = -Infinity;
+        terrain.sortableChildren = true;
         const light = new PIXI.Filter(undefined, `
             varying vec2 vTextureCoord;
             uniform sampler2D uSampler;
@@ -112,11 +116,6 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
             this.ctx.drawImage(footprints[dir], x, y, size.width, size.height);
         };
         const stamp = document.createElement("canvas");
-        painter.draw_hero = function(x, y) {
-            const size = this.scaled_size();
-            return overrides.paint(this.ctx, playerAtlas, playerAtlas.PLAYER, x, y,
-                                   size.width, size.height);
-        };
         function beginFigure(x, y, tile) {
             const dest = this.ctx, width = dest.canvas.width, height = dest.canvas.height;
             if (stamp.width !== width || stamp.height !== height) {
@@ -399,7 +398,7 @@ function ($, PIXI, knowledge, player, options, enums, overrides, playerAtlas, ce
                 buffer.width = 2*w;
                 buffer.height = 2*h;
                 const texture = PIXI.Texture.from(buffer, {scaleMode: PIXI.SCALE_MODES.NEAREST});
-                sprite = world.addChild(new PIXI.Sprite(texture));
+                sprite = terrain.addChild(new PIXI.Sprite(texture));
                 sprite.cx = cx;
                 sprite.cy = cy;
                 tiles.set(key, sprite);

@@ -509,9 +509,10 @@ function ($, comm, client, ui, enums, cr, util, scroller, main, gui, player, opt
                 for (var i = 0; i < desc.mcache.length; ++i)
                     mcache_map[desc.mcache[i][0]] = i;
             }
-            $.each(desc.doll, function (i, doll_part) {
+            const doll = desc.fg_idx === player.PLAYER ? renderer.player_doll(desc.doll) : desc.doll;
+            $.each(doll, function (i, doll_part) {
                 var xofs = 0;
-                var yofs = Math.max(0, player.get_tile_info(desc.doll[0][0]).h - 32);
+                var yofs = Math.max(0, player.get_tile_info(doll[0][0]).h - 32);
                 if (mcache_map[doll_part[0]] !== undefined)
                 {
                     var mind = mcache_map[doll_part[0]];
@@ -859,7 +860,7 @@ function ($, comm, client, ui, enums, cr, util, scroller, main, gui, player, opt
             var renderer = new cr.DungeonCellRenderer();
             util.init_canvas($canvas[0], renderer.cell_width, renderer.cell_height);
             renderer.init($canvas[0]);
-            $.each(msg.doll, function (i, doll_part) {
+            $.each(renderer.player_doll(msg.doll), function (i, doll_part) {
                 renderer.draw_player(doll_part[0], 0, 0, 0, 0, doll_part[1]);
             });
         }
@@ -939,7 +940,7 @@ function ($, comm, client, ui, enums, cr, util, scroller, main, gui, player, opt
         var renderer = new cr.DungeonCellRenderer();
         util.init_canvas($canvas[0], renderer.cell_width, renderer.cell_height);
         renderer.init($canvas[0]);
-        $.each(msg.doll, function (i, doll_part) {
+        $.each(renderer.player_doll(msg.doll), function (i, doll_part) {
             renderer.draw_player(doll_part[0], 0, 0, 0, 0, doll_part[1]);
         });
 

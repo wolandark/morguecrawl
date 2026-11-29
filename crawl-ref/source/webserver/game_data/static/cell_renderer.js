@@ -80,11 +80,48 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
         return $.toJSON(o);
     }
 
+    const cloakHoods = new Map([
+        [tileinfo_player.CLOAK_RED, tileinfo_player.HELM_HOOD_RED],
+        [tileinfo_player.CLOAK_BLUE, tileinfo_player.HELM_HOOD_CYAN],
+        [tileinfo_player.CLOAK_MAGENTA, tileinfo_player.HELM_HOOD_PURPLE],
+        [tileinfo_player.CLOAK_YELLOW, tileinfo_player.HELM_HOOD_YBROWN],
+        [tileinfo_player.CLOAK_BLACK, tileinfo_player.HELM_HOOD_BLACK2],
+        [tileinfo_player.CLOAK_GRAY, tileinfo_player.HELM_HOOD_GRAY],
+        [tileinfo_player.CLOAK_LBROWN, tileinfo_player.HELM_HOOD_YBROWN],
+        [tileinfo_player.CLOAK_GREEN, tileinfo_player.HELM_HOOD_GREEN],
+        [tileinfo_player.CLOAK_CYAN, tileinfo_player.HELM_HOOD_CYAN],
+        [tileinfo_player.CLOAK_WHITE, tileinfo_player.HELM_HOOD_WHITE2]
+    ]);
+
     $.extend(DungeonCellRenderer.prototype, {
         init: function(element)
         {
             this.element = element;
             this.ctx = this.element.getContext("2d");
+        },
+
+        player_doll: function(doll)
+        {
+            if (!this.spriteOverrides) return doll;
+            if (!doll?.length) return [[tileinfo_player.PLAYER, 32]];
+            if (!doll.some(([tile]) => tile >= tileinfo_player.BASE_MINOTAUR && tile <= tileinfo_player.MINOTAUR_3))
+                return doll;
+
+            const horns = doll.findIndex(([tile]) => tile >= tileinfo_player.HELM_HORNS1 && tile <= tileinfo_player.HELM_HORNS3);
+            if (horns >= 0) {
+                const cape = doll.find(([tile]) => cloakHoods.has(tile));
+                if (!cape) return doll;
+                // The hood sits behind the horns and takes the cloak colour.
+                return [...doll.slice(0, horns), [cloakHoods.get(cape[0]), doll[horns][1]],
+                        ...doll.slice(horns)];
+            }
+
+            // Equipped headwear occupies the server's horn layer.
+            const hood = doll.findIndex(([tile]) => tile >= tileinfo_player.HELM_HOOD_GRAY
+                && tile <= tileinfo_player.HELM_HOOD_ASSASSIN && tile !== tileinfo_player.HELM_MASK_NINJA_BLACK);
+            if (hood < 0) return doll;
+            return [...doll.slice(0, hood + 1), [tileinfo_player.HELM_HORNS2, doll[hood][1]],
+                    ...doll.slice(hood + 1)];
         },
 
         set_cell_size: function(w, h)
@@ -317,10 +354,8 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
             var renderer = this;
             function draw_dolls()
             {
-                if (fg_idx === tileinfo_player.PLAYER && renderer.draw_hero
-                    && renderer.draw_hero(x, y))
-                    return;
-                if ((fg_idx >= main.MAIN_MAX) && cell.doll)
+                const doll = fg_idx === tileinfo_player.PLAYER ? renderer.player_doll(cell.doll) : cell.doll;
+                if ((fg_idx >= main.MAIN_MAX) && doll)
                 {
                     var mcache_map = {};
                     if (cell.mcache)
@@ -328,7 +363,7 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
                         for (var i = 0; i < cell.mcache.length; ++i)
                             mcache_map[cell.mcache[i][0]] = i;
                     }
-                    $.each(cell.doll, function (i, doll_part) {
+                    $.each(doll, function (i, doll_part) {
                         var xofs = 0;
                         var yofs = 0;
                         if (mcache_map[doll_part[0]] !== undefined)
