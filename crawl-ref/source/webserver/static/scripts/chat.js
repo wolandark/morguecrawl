@@ -46,7 +46,7 @@ define(["jquery", "comm", "linkify"], function ($, comm, linkify) {
     function handle_dump(data)
     {
         var msg = $("<span>").addClass("chat_msg chat_automated")
-                             .text(data.url + ".txt")
+                             .text(new URL(data.url + ".txt", document.baseURI).href)
         receive_message({ content: msg[0].outerHTML });
     }
 

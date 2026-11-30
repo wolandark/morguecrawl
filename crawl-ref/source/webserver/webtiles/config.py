@@ -410,6 +410,7 @@ def dgl_format_str(s, username, game_params):  # type: (str, str, Any) -> str
     # provide the version info in various ways useful for constructing paths
     version = game_params.get('version')
 
+    s = tsub(s, "%g", 'game id', game_params.get('id'))
     s = tsub(s, "%v", 'version', version)
     s = tsub(s, "%V", 'version', version, lambda x: x.capitalize())
     # %r is the version as a string that follows a "0." (if not found, the

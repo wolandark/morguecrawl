@@ -43,9 +43,8 @@ templates:
     ttyrec_path: ./rcs/ttyrecs/%n
     client_path: ./webserver/game_data/
 
-    # # Optional: a (public) URL that will point to morgue files. Example: on
-    # # CAO, this is set to: "http://crawl.akrasiac.org/rawdata/%n/"
-    morgue_url: None
+    # Serve text dumps through WebTiles. Set null to disable or supply an external URL.
+    morgue_url: /morgue/%g/
     # # By default, `milestone_path` is inferred based on `dir_path`.
     # milestone_path: ./rcs/milestones
     # # Optional: an array of extra options to add to the start of the DCSS

@@ -6,6 +6,7 @@ import logging
 import logging.handlers
 import os
 import os.path
+from pathlib import Path
 import sys
 import signal
 import time
@@ -71,6 +72,40 @@ class NoCacheHandler(tornado.web.StaticFileHandler):
         self.set_header("Pragma", "no-cache")
         self.set_header("Expires", "0")
 
+
+class MorgueHandler(tornado.web.RequestHandler):
+    # Crawl writes <player>.txt for a live dump and timestamps final reports.
+    filename = r"(?P<filename>(?:[A-Za-z0-9]+|(?:morgue|crash)-[A-Za-z0-9]+-[0-9]{8}-[0-9]{6})\.txt)"
+
+    def get(self, filename, game_id=None):
+        parts = filename[:-4].split("-")
+        player = parts[0] if len(parts) == 1 else parts[1]
+        for game in config.games.values():
+            if game_id is not None and game_id != game.id:
+                continue
+            prefix = "/morgue/" + game.id + "/"
+            if game.templated("morgue_url", username=player) != prefix:
+                continue
+            directory = Path(game.templated("morgue_path", username=player))
+            report = directory / filename
+            if directory.is_symlink() or report.is_symlink() or not report.is_file():
+                continue
+            if game_id is None:
+                self.redirect(prefix + filename)
+            else:
+                self.set_header("Content-Type", "text/plain; charset=utf-8")
+                self.set_header("X-Content-Type-Options", "nosniff")
+                self.write(report.read_bytes())
+            return
+        raise tornado.web.HTTPError(404)
+
+    head = get
+
+
+morgue_routes = [
+    (r"/morgue/(?P<game_id>[\w-]+)/" + MorgueHandler.filename, MorgueHandler),
+    (r"/None" + MorgueHandler.filename, MorgueHandler),
+]
 
 _crawl_version = "unknown"
 
@@ -281,7 +316,7 @@ def bind_server(nonsecure_sockets, secure_sockets):
             (r"/gamedata/([0-9a-f]*\/.*)", game_data_handler.GameDataHandler),
             (r"/status/lobby/", status.LobbyHandler),
             (r"/status/version/", status.VersionHandler),
-            ]
+            ] + morgue_routes
 
     application = tornado.web.Application(handlers,
                                     gzip=config.get('use_gzip'), **settings)
