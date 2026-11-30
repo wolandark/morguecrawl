@@ -1,0 +1,1105 @@
+diff --git a/crawl-ref/source/Makefile.obj b/crawl-ref/source/Makefile.obj
+index 9944d3f..d895f32 100644
+--- a/crawl-ref/source/Makefile.obj
++++ b/crawl-ref/source/Makefile.obj
+@@ -227,6 +227,7 @@ sprint.o \
+ sqldbm.o \
+ stairs.o \
+ startup.o \
++morgue-rebuild.o \
+ stash.o \
+ state.o \
+ status.o \
+diff --git a/crawl-ref/source/cio.h b/crawl-ref/source/cio.h
+index ffd8a0a..4812283 100644
+--- a/crawl-ref/source/cio.h
++++ b/crawl-ref/source/cio.h
+@@ -198,8 +198,8 @@ enum KEYS
+     CK_CTRL_PGDN,
+     CK_CTRL_TAB,
+ 
+-#ifdef TOUCH_UI
+-    // extra numpad keys for zoom
++#if defined(TOUCH_UI) || !defined(USE_TILE)
++    // numpad keys for zoom (tiles touch UI and console)
+     CK_NUMPAD_PLUS,
+     CK_NUMPAD_MINUS,
+ #endif
+diff --git a/crawl-ref/source/cmd-keys.h b/crawl-ref/source/cmd-keys.h
+index 498a8cb..bc2c6a0 100644
+--- a/crawl-ref/source/cmd-keys.h
++++ b/crawl-ref/source/cmd-keys.h
+@@ -388,6 +388,10 @@
+ {'=' - SDLK_a + 1, CMD_MAP_ZOOM_IN},
+ {'+' - SDLK_a + 1, CMD_MAP_ZOOM_IN},
+ {'-' - SDLK_a + 1, CMD_MAP_ZOOM_OUT},
++#else
++// Console zoom: numpad +/- ( = and + are already used for inventory/explore)
++{CK_NUMPAD_PLUS, CMD_ZOOM_IN},
++{CK_NUMPAD_MINUS, CMD_ZOOM_OUT},
+ #endif
+ #ifdef USE_TILE
+ {'}', CMD_MAP_ZOOM_IN},
+diff --git a/crawl-ref/source/command-type.h b/crawl-ref/source/command-type.h
+index 77752fc..6e5df33 100644
+--- a/crawl-ref/source/command-type.h
++++ b/crawl-ref/source/command-type.h
+@@ -132,15 +132,15 @@ enum command_type
+ 
+     CMD_ANNOTATE_LEVEL,
+ 
++    CMD_ZOOM_IN,
++    CMD_ZOOM_OUT,
++
+ #ifdef CLUA_BINDINGS
+     CMD_AUTOFIGHT,
+     CMD_AUTOFIGHT_NOMOVE,
+ #endif
+ 
+ #ifdef USE_TILE
+-    CMD_ZOOM_IN,
+-    CMD_ZOOM_OUT,
+-
+     CMD_EDIT_PLAYER_TILE,
+     CMD_MIN_TILE = CMD_EDIT_PLAYER_TILE,
+     CMD_MAX_TILE = CMD_EDIT_PLAYER_TILE,
+diff --git a/crawl-ref/source/command.cc b/crawl-ref/source/command.cc
+index 796581a..a678266 100644
+--- a/crawl-ref/source/command.cc
++++ b/crawl-ref/source/command.cc
+@@ -924,8 +924,13 @@ static void _add_formatted_keyhelp(column_composer &cols)
+     cols.add_formatted(1, "         slowest ally\n",
+                            false);
+ #ifdef USE_TILE_LOCAL
+-    _add_insert_commands(cols, 1, "<w>%</w>/<w>%</w> : zoom out/in",
+-                        { CMD_ZOOM_OUT, CMD_ZOOM_IN });
++    _add_insert_commands(cols, 1,
++                         "<w>=</w>/<w>-</w> or mouse wheel : zoom out/in",
++                         { CMD_ZOOM_OUT, CMD_ZOOM_IN });
++#else
++    _add_insert_commands(cols, 1,
++                         "numpad <w>+</w>/<w>-</w> : zoom out/in",
++                         { CMD_ZOOM_OUT, CMD_ZOOM_IN });
+ #endif
+ 
+     cols.add_formatted(
+diff --git a/crawl-ref/source/end.cc b/crawl-ref/source/end.cc
+index bd1227c..4f1ee7c 100644
+--- a/crawl-ref/source/end.cc
++++ b/crawl-ref/source/end.cc
+@@ -8,6 +8,7 @@
+ #include "end.h"
+ 
+ #include <cerrno>
++#include <fstream>
+ 
+ #include "abyss.h"
+ #include "chardump.h"
+@@ -27,6 +28,7 @@
+ #include "macro.h"
+ #include "message.h"
+ #include "misc.h"
++#include "ouch.h"
+ #include "prompt.h"
+ #include "religion.h"
+ #include "startup.h"
+@@ -326,6 +328,25 @@ NORETURN void end_game(scorefile_entry &se)
+ 
+     identify_inventory();
+ 
++    // Keep a copy of the save next to the morgue so the game can be
++    // continued from the moment of death with `crawl -resurrect <morgue>`.
++    if (!non_death && you.save && !crawl_state.disables[DIS_SAVE_CHECKPOINTS])
++    {
++        you.pending_revival = true;
++        you.death_escape_revival = true;
++        you.death_escape_used = false; // resurrected life gets its escape back
++        {
++            unwind_bool need_save(crawl_state.need_save, true);
++            save_game(false);
++        }
++        const string snap = morgue_directory()
++                          + morgue_name(you.your_name, se.get_death_time())
++                          + SAVE_SUFFIX;
++        ifstream in(get_savedir_filename(you.your_name).c_str(), ios::binary);
++        ofstream out(snap.c_str(), ios::binary);
++        out << in.rdbuf();
++    }
++
+     _delete_files();
+ 
+     // death message
+diff --git a/crawl-ref/source/initfile.cc b/crawl-ref/source/initfile.cc
+index d911938..4d0fd5d 100644
+--- a/crawl-ref/source/initfile.cc
++++ b/crawl-ref/source/initfile.cc
+@@ -262,6 +262,7 @@ const vector<GameOption*> game_options::build_options_list()
+                       VIEW_MIN_WIDTH, GXM + 1),
+         new IntGameOption(SIMPLE_NAME(view_max_height), max(21, VIEW_MIN_HEIGHT),
+                       VIEW_MIN_HEIGHT, GYM + 1),
++        new IntGameOption(SIMPLE_NAME(view_zoom_percent), 100, 50, 400),
+         new IntGameOption(SIMPLE_NAME(mlist_min_height), 4, 0),
+         new IntGameOption(SIMPLE_NAME(msg_min_height), max(7, MSG_MIN_HEIGHT),
+                           MSG_MIN_HEIGHT),
+@@ -3871,6 +3872,8 @@ enum commandline_option_type
+     CLO_VSCORES,
+     CLO_SCOREFILE,
+     CLO_MORGUE,
++    CLO_RESURRECT,
++    CLO_REBUILD,
+     CLO_MACRO,
+     CLO_MAPSTAT,
+     CLO_MAPSTAT_DUMP_DISCONNECT,
+@@ -3916,7 +3919,7 @@ enum commandline_option_type
+ static const char *cmd_ops[] =
+ {
+     "scores", "name", "species", "background", "dir", "rc", "rcdir", "tscores",
+-    "vscores", "scorefile", "morgue", "macro", "mapstat", "dump-disconnect",
++    "vscores", "scorefile", "morgue", "resurrect", "rebuild", "macro", "mapstat", "dump-disconnect",
+     "objstat", "iters", "force-map", "arena", "dump-maps", "test", "script",
+     "builddb", "help", "version", "seed", "pregen", "save-version", "sprint",
+     "extra-opt-first", "extra-opt-last", "sprint-map", "edit-save",
+@@ -4898,6 +4901,22 @@ bool parse_args(int argc, char **argv, bool rc_only)
+             nextUsed = true;
+             break;
+ 
++        case CLO_RESURRECT:
++            if (!next_is_param)
++                return false;
++            if (!rc_only)
++                SysEnv.resurrect_file = next_arg;
++            nextUsed = true;
++            break;
++
++        case CLO_REBUILD:
++            if (!next_is_param)
++                return false;
++            if (!rc_only)
++                SysEnv.rebuild_file = next_arg;
++            nextUsed = true;
++            break;
++
+         case CLO_SCOREFILE:
+             if (!next_is_param)
+                 return false;
+diff --git a/crawl-ref/source/initfile.h b/crawl-ref/source/initfile.h
+index b51cd9a..7a314fc 100644
+--- a/crawl-ref/source/initfile.h
++++ b/crawl-ref/source/initfile.h
+@@ -42,6 +42,8 @@ public:
+     vector<string> rcdirs;        // Directories to search for includes.
+ 
+     string morgue_dir;
++    string resurrect_file;  // morgue (or .cs) to continue from
++    string rebuild_file;    // morgue .txt to rebuild a character from
+     string macro_dir;
+     string crawl_base;             // Directory from argv[0], may be used to
+                                    // locate datafiles.
+diff --git a/crawl-ref/source/libunix.cc b/crawl-ref/source/libunix.cc
+index dcdb288..08991b3 100644
+--- a/crawl-ref/source/libunix.cc
++++ b/crawl-ref/source/libunix.cc
+@@ -669,6 +669,11 @@ int unixcurses_get_vi_key(int keyin)
+     case KEY_SLEFT:  return 'H';
+     case KEY_SRIGHT: return 'L';
+     case KEY_BTAB:   return CK_SHIFT_TAB;
++#ifndef USE_TILE
++    case 1016:
++    case 1017: return CK_NUMPAD_PLUS;
++    case 1020: return CK_NUMPAD_MINUS;
++#endif
+     case KEY_BACKSPACE:
+         // If terminfo's entry for backspace (kbs) is ctrl-h, curses
+         // generates KEY_BACKSPACE for the ctrl-h key. Work around that by
+diff --git a/crawl-ref/source/main.cc b/crawl-ref/source/main.cc
+index ab56fcd..d03b794 100644
+--- a/crawl-ref/source/main.cc
++++ b/crawl-ref/source/main.cc
+@@ -143,8 +143,8 @@
+ #include "uncancel.h"
+ #include "version.h"
+ #include "viewchar.h"
+-#include "viewgeom.h"
+ #include "view.h"
++#include "viewgeom.h"
+ #include "viewmap.h"
+ #ifdef TOUCH_UI
+ #include "windowmanager.h"
+@@ -469,6 +469,8 @@ static void _show_commandline_options_help()
+     puts("Command line options:");
+     puts("  -help                 prints this list of options");
+     puts("  -name <string>        character name");
++    puts("  -resurrect <morgue>   continue a dead character from its morgue file");
++    puts("  -rebuild <morgue.txt> recreate a dead character approximately from a morgue dump");
+     puts("  -species <arg>        preselect character species (by letter, abbreviation, or name)");
+     puts("  -background <arg>     preselect character background (by letter, abbreviation, or name)");
+     puts("  -dir <path>           crawl directory");
+@@ -985,13 +987,26 @@ static void _input()
+ 
+     if (you.pending_revival)
+     {
+-        if(you.species == SP_FELID)
+-            mpr("You're not done yet!");
++        if (you.death_escape_revival)
++        {
++            mpr("You narrowly escape death!");
++            you.death_escape_revival = false;
++            bring_to_safety();
++            redraw_screen();
++            set_hp(you.hp_max);
++            set_mp(you.max_magic_points);
++            you.pending_revival = false;
++        }
+         else
+-            mpr("Xom reaches out...");
+-        bring_to_safety();
+-        redraw_screen();
+-        revive();
++        {
++            if (you.species == SP_FELID)
++                mpr("You're not done yet!");
++            else
++                mpr("Xom reaches out...");
++            bring_to_safety();
++            redraw_screen();
++            revive();
++        }
+     }
+ 
+     apply_exp();
+@@ -1811,10 +1826,24 @@ void process_command(command_type cmd)
+     case CMD_DISPLAY_OVERMAP: display_overview(); break;
+     case CMD_DISPLAY_MAP:     _do_display_map(); break;
+ 
++    case CMD_ZOOM_IN:
+ #ifdef USE_TILE
+-    case CMD_ZOOM_IN:   tiles.zoom_dungeon(true); break;
+-    case CMD_ZOOM_OUT:  tiles.zoom_dungeon(false); break;
++        tiles.zoom_dungeon(true);
++#else
++        view_adjust_zoom(true);
++        crawl_view.init_geometry();
++        redraw_screen();
+ #endif
++        break;
++    case CMD_ZOOM_OUT:
++#ifdef USE_TILE
++        tiles.zoom_dungeon(false);
++#else
++        view_adjust_zoom(false);
++        crawl_view.init_geometry();
++        redraw_screen();
++#endif
++        break;
+ 
+         // Stash commands.
+     case CMD_SEARCH_STASHES:
+diff --git a/crawl-ref/source/morgue-rebuild.cc b/crawl-ref/source/morgue-rebuild.cc
+new file mode 100644
+index 0000000..edec6a8
+--- /dev/null
++++ b/crawl-ref/source/morgue-rebuild.cc
+@@ -0,0 +1,361 @@
++/**
++ * @file
++ * @brief Rebuild an approximate character from a morgue text file.
++ *
++ * A morgue holds no game state, so this starts a new game with the same seed,
++ * name, species and background, then sets everything the dump lists. Item
++ * identification, the explored map and monsters are lost.
++**/
++
++#include "AppHdr.h"
++
++#include "morgue-rebuild.h"
++
++#include <fstream>
++#include <regex>
++
++#include "branch.h"
++#include "end.h"
++#include "env.h"
++#include "files.h"
++#include "item-name.h"
++#include "item-prop.h"
++#include "items.h"
++#include "item-status-flag-type.h"
++#include "jobs.h"
++#include "makeitem.h"
++#include "message.h"
++#include "mutation.h"
++#include "options.h"
++#include "player-equip.h"
++#include "player.h"
++#include "religion.h"
++#include "skills.h"
++#include "species.h"
++#include "state.h"
++#include "stringutil.h"
++#include "wiz-dgn.h"
++#include "wiz-you.h"
++
++struct rebuild_info
++{
++    uint64_t seed = 0;
++    string name;
++    species_type species = SP_UNKNOWN;
++    job_type job = JOB_UNKNOWN;
++    int xl = 1, next_pct = 0;
++    int stats[NUM_STATS] = { -1, -1, -1 };
++    int gold = -1;
++    string god;
++    int stars = 0;
++    vector<pair<string, double>> skills;
++    vector<string> mutations;
++    vector<pair<string, string>> items; // name, annotation e.g. "(worn)"
++    string branch;
++    int depth = 0;
++};
++
++static rebuild_info _info;
++
++static bool _grab_int(const string &line, const char *key, int &out)
++{
++    const size_t p = line.find(key);
++    if (p == string::npos)
++        return false;
++    return sscanf(line.c_str() + p + strlen(key), " %d", &out) == 1;
++}
++
++static void _parse_morgue(const string &path, rebuild_info &r)
++{
++    ifstream in(path.c_str());
++    if (!in)
++        end(1, false, "Cannot read morgue: %s", path.c_str());
++
++    static const regex re_title("^(.+?) the .+ \\((.+)\\)\\s+Turns:");
++    static const regex re_god("God:\\s+([A-Za-z]+(?: [A-Za-z]+)*)(?:\\s+\\[([*.]+)\\])?");
++    static const regex re_skill("^ [-+* ] Level (\\d+\\.\\d+)(?:\\([\\d.]+\\))? (.+?)\\s*$");
++    static const regex re_item("^ [a-zA-Z] - (.+?)((?: \\([^)]*\\))*)\\s*$");
++    static const regex re_place("^You were on level (\\d+) of the (.+)\\.");
++
++    string line;
++    bool in_inventory = false;
++    smatch m;
++    while (getline(in, line))
++    {
++        if (starts_with(line, "Game seed: "))
++            sscanf(line.c_str() + 11, "%" SCNu64, &r.seed);
++        else if (r.name.empty() && regex_search(line, m, re_title))
++        {
++            r.name = m[1];
++            // "Minotaur Berserker" / "Deep Elf Arcane Marksman": try each split
++            const vector<string> words = split_string(" ", m[2]);
++            for (size_t k = 1; k < words.size(); ++k)
++            {
++                string sp, jb;
++                for (size_t i = 0; i < words.size(); ++i)
++                    (i < k ? sp : jb) += (i == 0 || i == k ? "" : " ") + words[i];
++                const species_type s = str_to_species(sp);
++                const job_type j = get_job_by_name(jb.c_str());
++                if (s != SP_UNKNOWN && j != JOB_UNKNOWN)
++                {
++                    r.species = s;
++                    r.job = j;
++                    break;
++                }
++            }
++        }
++        else if (starts_with(line, "Inventory:"))
++            in_inventory = true;
++        else if (in_inventory && starts_with(line, "   Skills:"))
++            in_inventory = false;
++        else if (in_inventory && regex_search(line, m, re_item))
++            r.items.emplace_back(m[1], m[2]);
++        else if (regex_search(line, m, re_skill))
++            r.skills.emplace_back(m[2], atof(m[1].str().c_str()));
++        else if (starts_with(line, "A: "))
++            r.mutations = split_string(",", line.substr(3));
++        else if (regex_search(line, m, re_place))
++        {
++            r.depth = atoi(m[1].str().c_str());
++            r.branch = m[2];
++        }
++        else
++        {
++            _grab_int(line, "XL:", r.xl);
++            _grab_int(line, "Next:", r.next_pct);
++            _grab_int(line, "Str:", r.stats[STAT_STR]);
++            _grab_int(line, "Int:", r.stats[STAT_INT]);
++            _grab_int(line, "Dex:", r.stats[STAT_DEX]);
++            _grab_int(line, "Gold:", r.gold);
++            if (r.god.empty() && regex_search(line, m, re_god))
++            {
++                r.god = m[1];
++                r.stars = m[2].matched ? count(m[2].first, m[2].second, '*') : 0;
++            }
++        }
++    }
++}
++
++void morgue_rebuild_prepare(const string &path, newgame_def &choice)
++{
++    _parse_morgue(path, _info);
++    if (_info.name.empty() || _info.species == SP_UNKNOWN
++        || _info.job == JOB_UNKNOWN)
++    {
++        end(1, false, "Could not find name/species/background in %s",
++            path.c_str());
++    }
++    if (save_exists(get_save_filename(_info.name)))
++        end(1, false, "A save for %s already exists.", _info.name.c_str());
++
++    choice.name = _info.name;
++    choice.species = _info.species;
++    choice.job = _info.job;
++    choice.weapon = WPN_RANDOM; // skip the prompt; the kit is replaced anyway
++    choice.type = crawl_state.type = GAME_TYPE_NORMAL;
++    if (_info.seed)
++    {
++        Options.seed_from_rc = _info.seed;
++        Options.pregen_dungeon = true; // same seed + pregen = same dungeon
++    }
++}
++
++// "129 poisoned needles" -> "q:129 poisoned needle"; "a +0 hand axe" -> "+0 hand axe"
++static string _item_spec(string name)
++{
++    for (const char *art : { "a ", "an ", "the " })
++        if (starts_with(name, art))
++            name = name.substr(strlen(art));
++    if (starts_with(name, "uncursed "))
++        name = name.substr(9);
++    const size_t brace = name.find(" {");
++    if (brace != string::npos)
++        name = name.substr(0, brace);
++
++    // "+1 dagger" -> "dagger plus:1"
++    int plus = 0;
++    if ((name[0] == '+' || name[0] == '-') && sscanf(name.c_str(), "%d ", &plus) == 1)
++        name = name.substr(name.find(' ') + 1) + make_stringf(" plus:%d", plus);
++
++    int qty = 0;
++    if (sscanf(name.c_str(), "%d ", &qty) == 1 && qty > 1)
++    {
++        name = name.substr(name.find(' ') + 1);
++        // singularise the head noun: the word before " of ", else the last
++        size_t of = name.find(" of ");
++        size_t e = of == string::npos ? name.size() : of;
++        if (e > 1 && name[e - 1] == 's' && name[e - 2] != 's')
++            name.erase(e - 1, 1);
++        name = make_stringf("q:%d %s", qty, name.c_str());
++    }
++    return name;
++}
++
++static void _clear_inventory()
++{
++    for (int i = EQ_FIRST_EQUIP; i < NUM_EQUIP; ++i)
++        if (you.equip[i] != -1)
++            unequip_item(static_cast<equipment_type>(i), false);
++    for (int i = 0; i < ENDOFPACK; ++i)
++        if (you.inv[i].defined())
++            dec_inv_item_quantity(i, you.inv[i].quantity);
++}
++
++static void _give_items()
++{
++    for (const auto &entry : _info.items)
++    {
++        const string spec = _item_spec(entry.first);
++        string err;
++        int idx = create_item_named(spec, you.pos(), &err);
++        const size_t of = spec.find(" of ");
++        if (idx == NON_ITEM && of != string::npos)
++        {
++            // "dagger of venom" -> "dagger ego:venom",
++            // "boots of fire resistance" -> "boots ego:fire_resistance"
++            string ego = spec.substr(of + 4), tags;
++            const size_t tag = ego.find(" plus:");
++            if (tag != string::npos)
++            {
++                tags = ego.substr(tag);
++                ego = ego.substr(0, tag);
++            }
++            ego = replace_all(ego, " ", "_");
++            idx = create_item_named(spec.substr(0, of) + " ego:" + ego + tags,
++                                    you.pos(), &err);
++        }
++        // "q:129 poisoned needle" -> "q:129 needle ego:poisoned"
++        size_t adj = starts_with(spec, "q:") ? spec.find(' ') + 1 : 0;
++        const size_t adj_end = spec.find(' ', adj);
++        if (idx == NON_ITEM && of == string::npos && adj_end != string::npos)
++        {
++            const string rest = spec.substr(adj_end + 1);
++            const string ego = spec.substr(adj, adj_end - adj);
++            idx = create_item_named(spec.substr(0, adj) + rest + " ego:" + ego,
++                                    you.pos(), &err);
++            if (idx == NON_ITEM)
++                idx = create_item_named(spec.substr(0, adj) + rest, you.pos(), &err);
++        }
++        if (idx == NON_ITEM)
++        {
++            mprf(MSGCH_WARN, "Could not recreate '%s': %s", entry.first.c_str(), err.c_str());
++            continue;
++        }
++
++        item_def &made = mitm[idx];
++        if (entry.first.find("uncursed") != string::npos
++            || entry.first.find("cursed") == string::npos)
++        {
++            do_uncurse_item(made, false);
++        }
++        set_ident_type(made, true);
++        set_ident_flags(made, ISFLAG_IDENT_MASK);
++
++        bool had[ENDOFPACK];
++        for (int i = 0; i < ENDOFPACK; ++i)
++            had[i] = you.inv[i].defined();
++        if (!move_item_to_inv(idx, mitm[idx].quantity, true))
++            continue;
++        int slot = -1;
++        for (int i = 0; i < ENDOFPACK; ++i)
++            if (you.inv[i].defined() && !had[i])
++                slot = i;
++        if (slot < 0)
++            continue;
++
++        const string &ann = entry.second;
++        if (ann.find("(weapon)") != string::npos)
++            equip_item(EQ_WEAPON, slot, false);
++        else if (ann.find("(worn)") != string::npos)
++            equip_item(get_armour_slot(you.inv[slot]), slot, false);
++        else if (ann.find("(around neck)") != string::npos)
++            equip_item(EQ_AMULET, slot, false);
++        else if (ann.find("(left hand)") != string::npos)
++            equip_item(EQ_LEFT_RING, slot, false);
++        else if (ann.find("(right hand)") != string::npos)
++            equip_item(EQ_RIGHT_RING, slot, false);
++    }
++}
++
++void morgue_rebuild_apply()
++{
++    const rebuild_info &r = _info;
++
++    set_xl(r.xl, false);
++    if (r.xl < 27)
++    {
++        you.experience = exp_needed(r.xl)
++            + (exp_needed(r.xl + 1) - exp_needed(r.xl)) * r.next_pct / 100;
++    }
++
++    for (const auto &sk : r.skills)
++    {
++        const skill_type skill = str_to_skill(sk.first);
++        if (skill == SK_NONE)
++            mprf(MSGCH_WARN, "Unknown skill '%s'.", sk.first.c_str());
++        else
++            set_skill_level(skill, sk.second);
++    }
++
++    for (string mut : r.mutations)
++    {
++        trim_string(mut);
++        int level = 1;
++        const size_t sp = mut.rfind(' ');
++        if (sp != string::npos && isdigit(mut[sp + 1]))
++        {
++            level = atoi(mut.c_str() + sp + 1);
++            mut = mut.substr(0, sp);
++        }
++        const mutation_type m = mutation_from_name(mut, false);
++        if (m == NUM_MUTATIONS)
++            continue; // species innates and non-mutations
++        while (you.get_mutation_level(m) < level
++               && mutate(m, "morgue rebuild", false, true))
++        {
++        }
++    }
++
++    // after mutations, so their stat bonuses are not counted twice
++    for (int s = 0; s < NUM_STATS; ++s)
++        if (r.stats[s] >= 0)
++            you.base_stats[s] += r.stats[s] - you.stat(static_cast<stat_type>(s), false);
++
++    if (!r.god.empty())
++    {
++        const god_type god = str_to_god(r.god);
++        if (god != GOD_NO_GOD)
++        {
++            if (!you_worship(god))
++                join_religion(god);
++            if (r.stars > 0)
++            {
++                you.gift_timeout = 0; // gain_piety stalls while it is set
++                set_piety(piety_breakpoint(r.stars - 1));
++            }
++        }
++    }
++
++    if (r.gold >= 0)
++        you.set_gold(r.gold);
++
++    _clear_inventory();
++    _give_items();
++
++    set_hp(you.hp_max);
++    set_mp(you.max_magic_points);
++    you.redraw_stats.init(true);
++    you.redraw_experience = true;
++
++    if (r.depth > 0)
++    {
++        branch_type br = branch_by_shortname(r.branch);
++        if (br == NUM_BRANCHES)
++            br = branch_by_abbrevname(r.branch);
++        if (br != NUM_BRANCHES && r.depth <= brdepth[br])
++            wizard_go_to_level(level_pos(level_id(br, r.depth)));
++    }
++
++    mprf(MSGCH_GOD, "Rebuilt %s from the morgue. Items are unidentified and "
++                    "the map is forgotten.", you.your_name.c_str());
++}
+diff --git a/crawl-ref/source/morgue-rebuild.h b/crawl-ref/source/morgue-rebuild.h
+new file mode 100644
+index 0000000..83b819d
+--- /dev/null
++++ b/crawl-ref/source/morgue-rebuild.h
+@@ -0,0 +1,13 @@
++/**
++ * @file
++ * @brief Rebuild an approximate character from a morgue text file.
++**/
++#pragma once
++
++#include "newgame-def.h"
++
++// Parse the morgue and fill in name/species/job/seed for the new game.
++void morgue_rebuild_prepare(const string &path, newgame_def &choice);
++// Apply XL, stats, skills, god, gold, mutations, inventory and depth to the
++// freshly created character.
++void morgue_rebuild_apply();
+diff --git a/crawl-ref/source/options.h b/crawl-ref/source/options.h
+index a061665..3b8bb23 100644
+--- a/crawl-ref/source/options.h
++++ b/crawl-ref/source/options.h
+@@ -184,6 +184,7 @@ public:
+ 
+     int         view_max_width;
+     int         view_max_height;
++    int         view_zoom_percent;
+     int         mlist_min_height;
+     int         msg_min_height;
+     int         msg_max_height;
+diff --git a/crawl-ref/source/ouch.cc b/crawl-ref/source/ouch.cc
+index 831d7d9..b3d8616 100644
+--- a/crawl-ref/source/ouch.cc
++++ b/crawl-ref/source/ouch.cc
+@@ -1050,6 +1050,23 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
+     take_note(Note(NOTE_DEATH, you.hp, you.hp_max,
+                     se.death_description(scorefile_entry::DDV_NORMAL).c_str()),
+               true);
++    if (!you.death_escape_used && !non_death)
++    {
++        you.death_escape_used = true;
++        you.death_escape_revival = true;
++        you.pending_revival = true;
++
++        stop_delay(true);
++
++        if (!crawl_state.disables[DIS_SAVE_CHECKPOINTS])
++            save_game(false);
++
++        canned_msg(MSG_YOU_DIE);
++        more();
++
++        _place_player_corpse(death_type == KILLED_BY_DISINT);
++        return;
++    }
+     if (you.lives && !non_death)
+     {
+         mark_milestone("death", lowercase_first(se.long_kill_message()).c_str());
+diff --git a/crawl-ref/source/player.cc b/crawl-ref/source/player.cc
+index e6658e7..15fa62e 100644
+--- a/crawl-ref/source/player.cc
++++ b/crawl-ref/source/player.cc
+@@ -5358,6 +5358,8 @@ player::player()
+     next_timer_effect.init(20 * BASELINE_DELAY);
+ 
+     pending_revival = false;
++    death_escape_used = false;
++    death_escape_revival = false;
+     lives = 0;
+     deaths = 0;
+ 
+diff --git a/crawl-ref/source/player.h b/crawl-ref/source/player.h
+index 1868bba..228d0cc 100644
+--- a/crawl-ref/source/player.h
++++ b/crawl-ref/source/player.h
+@@ -199,6 +199,8 @@ public:
+     FixedVector<int, NUM_TIMERS> next_timer_effect;
+ 
+     bool pending_revival;
++    bool death_escape_used;
++    bool death_escape_revival;
+     int lives;
+     int deaths;
+ 
+diff --git a/crawl-ref/source/startup.cc b/crawl-ref/source/startup.cc
+index d1a492f..9db732d 100644
+--- a/crawl-ref/source/startup.cc
++++ b/crawl-ref/source/startup.cc
+@@ -5,11 +5,14 @@
+ 
+ #include "AppHdr.h"
+ 
++#include <fstream>
++
+ #include "startup.h"
+ 
+ #include "abyss.h"
+ #include "arena.h"
+ #include "branch.h"
++#include "chardump.h"
+ #include "command.h"
+ #include "coordit.h"
+ #include "ctest.h"
+@@ -36,6 +39,7 @@
+ #include "message.h"
+ #include "mon-cast.h"
+ #include "mon-death.h"
++#include "morgue-rebuild.h"
+ #include "mutation.h"
+ #include "newgame.h"
+ #include "ng-input.h"
+@@ -1234,6 +1238,58 @@ static bool _exit_type_allows_menu_bypass(game_exit exit)
+ }
+ #endif
+ 
++// Copy the save snapshot written at death (morgue-Name-YYYYMMDD-HHMMSS.cs)
++// into the save directory and return the character name it belongs to.
++static string _resurrect_from_morgue(string path)
++{
++    // Bare character name: use that character's newest death snapshot.
++    if (path.find(FILE_SEPARATOR) == string::npos && !ends_with(path, ".txt")
++        && !ends_with(path, SAVE_SUFFIX) && !file_exists(path))
++    {
++        const string prefix = "morgue-" + path + "-";
++        string newest;
++        for (const string &f :
++             get_dir_files_ext(morgue_directory(), SAVE_SUFFIX))
++        {
++            if (starts_with(f, prefix) && f > newest)
++                newest = f;
++        }
++        if (newest.empty())
++            end(1, false, "No death save found for %s", path.c_str());
++        path = newest;
++    }
++    if (ends_with(path, ".txt"))
++        path = path.substr(0, path.size() - 4);
++    if (!ends_with(path, SAVE_SUFFIX))
++        path += SAVE_SUFFIX;
++    if (!file_exists(path) && file_exists(morgue_directory() + path))
++        path = morgue_directory() + path;
++    if (!file_exists(path))
++        end(1, false, "No death save found: %s", path.c_str());
++
++    // basename without dir, "morgue-" prefix, "-YYYYMMDD-HHMMSS.cs" suffix
++    string base = get_base_filename(path);
++    base = base.substr(0, base.size() - strlen(SAVE_SUFFIX));
++    if (starts_with(base, "morgue-"))
++        base = base.substr(7);
++    for (int i = 0; i < 2; ++i)
++    {
++        const size_t dash = base.rfind('-');
++        if (dash == string::npos)
++            end(1, false, "Not a morgue file name: %s", path.c_str());
++        base = base.substr(0, dash);
++    }
++
++    const string dest = get_savedir_filename(base);
++    if (file_exists(dest))
++        end(1, false, "A save for %s already exists: %s", base.c_str(),
++            dest.c_str());
++    ifstream in(path.c_str(), ios::binary);
++    ofstream out(dest.c_str(), ios::binary);
++    out << in.rdbuf();
++    return base;
++}
++
+ bool startup_step()
+ {
+     _initialize();
+@@ -1260,6 +1316,11 @@ bool startup_step()
+     if (!SysEnv.crawl_name.empty())
+         choice.name = SysEnv.crawl_name;
+ 
++    if (!SysEnv.resurrect_file.empty())
++        choice.name = _resurrect_from_morgue(SysEnv.resurrect_file);
++    if (!SysEnv.rebuild_file.empty())
++        morgue_rebuild_prepare(SysEnv.rebuild_file, choice);
++
+ 
+ #ifndef DGAMELAUNCH
+ 
+@@ -1333,6 +1394,9 @@ bool startup_step()
+ 
+     _post_init(newchar);
+ 
++    if (newchar && !SysEnv.rebuild_file.empty())
++        morgue_rebuild_apply();
++
+     return newchar;
+ }
+ 
+diff --git a/crawl-ref/source/tag-version.h b/crawl-ref/source/tag-version.h
+index 78f54d9..72c7f2d 100644
+--- a/crawl-ref/source/tag-version.h
++++ b/crawl-ref/source/tag-version.h
+@@ -230,6 +230,7 @@ enum tag_minor_version
+     TAG_MINOR_REMOVE_DECKS,        // Decks are no more
+     TAG_MINOR_GAMESEEDS,           // Game seeds + rng state saved
+     TAG_MINOR_GOLDIFY_MANUALS,     // Move manuals out of the inventory
++    TAG_MINOR_DEATH_ESCAPE,        // One-time death escape flag
+ #endif
+     NUM_TAG_MINORS,
+     TAG_MINOR_VERSION = NUM_TAG_MINORS - 1
+diff --git a/crawl-ref/source/tags.cc b/crawl-ref/source/tags.cc
+index 9e0a5be..b2a0563 100644
+--- a/crawl-ref/source/tags.cc
++++ b/crawl-ref/source/tags.cc
+@@ -1596,6 +1596,10 @@ static void tag_construct_you(writer &th)
+ 
+     marshallByte(th, you.deaths);
+     marshallByte(th, you.lives);
++#if TAG_MAJOR_VERSION == 34
++    marshallBoolean(th, you.death_escape_used);
++    marshallBoolean(th, you.death_escape_revival);
++#endif
+ 
+     CANARY;
+ 
+@@ -3440,6 +3444,18 @@ static void tag_read_you(reader &th)
+ 
+     you.deaths = unmarshallByte(th);
+     you.lives = unmarshallByte(th);
++#if TAG_MAJOR_VERSION == 34
++    if (th.getMinorVersion() >= TAG_MINOR_DEATH_ESCAPE)
++    {
++        you.death_escape_used = unmarshallBoolean(th);
++        you.death_escape_revival = unmarshallBoolean(th);
++    }
++    else
++    {
++        you.death_escape_used = false;
++        you.death_escape_revival = false;
++    }
++#endif
+ 
+ #if TAG_MAJOR_VERSION == 34
+     if (th.getMinorVersion() >= TAG_MINOR_LORC_TEMPERATURE &&
+diff --git a/crawl-ref/source/tilereg-dgn.cc b/crawl-ref/source/tilereg-dgn.cc
+index b63e48b..79637aa 100644
+--- a/crawl-ref/source/tilereg-dgn.cc
++++ b/crawl-ref/source/tilereg-dgn.cc
+@@ -712,6 +712,15 @@ int DungeonRegion::handle_mouse(MouseEvent &event)
+     if (!inside(event.px, event.py))
+         return 0;
+ 
++#if defined(USE_TILE_LOCAL)
++    if (event.event == MouseEvent::WHEEL
++        && mouse_control::current_mode() == MOUSE_MODE_NORMAL)
++    {
++        tiles.zoom_dungeon(event.button == MouseEvent::SCROLL_UP);
++        return CK_MOUSE_CLICK;
++    }
++#endif
++
+ #ifdef TOUCH_UI
+     if (event.event == MouseEvent::WHEEL && (event.mod & TILES_MOD_CTRL))
+         zoom(event.button == MouseEvent::SCROLL_UP);
+diff --git a/crawl-ref/source/tilesdl.cc b/crawl-ref/source/tilesdl.cc
+index e7ae21d..d9f2483 100644
+--- a/crawl-ref/source/tilesdl.cc
++++ b/crawl-ref/source/tilesdl.cc
+@@ -871,8 +871,9 @@ static int round_up_to_multiple(int a, int b)
+ void TilesFramework::do_layout()
+ {
+     // View size in pixels is (m_viewsc * crawl_view.viewsz)
+-    const int scale = m_map_mode_enabled ? Options.tile_map_scale
+-                                         : Options.tile_viewport_scale;
++    const int base_scale = m_map_mode_enabled ? Options.tile_map_scale
++                                              : Options.tile_viewport_scale;
++    const int scale = base_scale * Options.view_zoom_percent / 100;
+     m_viewsc.x = Options.tile_cell_pixels * scale / 100;
+     m_viewsc.y = Options.tile_cell_pixels * scale / 100;
+ 
+@@ -1077,17 +1078,23 @@ void TilesFramework::zoom_dungeon(bool in)
+ #ifdef TOUCH_UI
+     m_region_tile->zoom(in);
+ #elif defined(USE_TILE_LOCAL)
+-    int &current_scale = m_map_mode_enabled ?  Options.tile_map_scale
+-                                            :  Options.tile_viewport_scale;
+-    // max zoom relative to to tile size that keeps LOS in view
+-    int max_zoom = 100 * m_windowsz.y / Options.tile_cell_pixels
++    if (m_map_mode_enabled)
++    {
++        int &current_scale = Options.tile_map_scale;
++        int max_zoom = 100 * m_windowsz.y / Options.tile_cell_pixels
+                                       / ENV_SHOW_DIAMETER;
+-    if (max_zoom % ZOOM_INC != 0)
+-        max_zoom += ZOOM_INC - max_zoom % ZOOM_INC; // round up
+-    current_scale = min(max_zoom, max(20,
+-                    current_scale + (in ? ZOOM_INC : -ZOOM_INC)));
+-    do_layout(); // recalculate the viewport setup
+-    dprf("Zooming to %d", current_scale);
++        if (max_zoom % ZOOM_INC != 0)
++            max_zoom += ZOOM_INC - max_zoom % ZOOM_INC;
++        current_scale = min(max_zoom, max(20,
++                        current_scale + (in ? ZOOM_INC : -ZOOM_INC)));
++    }
++    else
++        view_adjust_zoom(in);
++
++    do_layout();
++    dprf("Zooming to %d%% (tiles scale %d)",
++         Options.view_zoom_percent,
++         Options.tile_viewport_scale * Options.view_zoom_percent / 100);
+     redraw_screen(false);
+ #endif
+ }
+diff --git a/crawl-ref/source/viewgeom.cc b/crawl-ref/source/viewgeom.cc
+index 4c98665..4f8b09e 100644
+--- a/crawl-ref/source/viewgeom.cc
++++ b/crawl-ref/source/viewgeom.cc
+@@ -4,10 +4,31 @@
+ 
+ #include "dungeon.h"
+ #include "end.h"
++#include "message.h"
+ #include "options.h"
+ #include "state.h"
+ #include "tiles-build-specific.h"
+ 
++int view_scaled_max(int base_max, int min_max)
++{
++    int scaled = base_max * 100 / max(50, Options.view_zoom_percent);
++    scaled = max(min_max, scaled);
++    if (scaled % 2 == 0 && scaled > min_max)
++        --scaled;
++    return scaled;
++}
++
++void view_adjust_zoom(bool zoom_in)
++{
++    const int inc = 10;
++    if (zoom_in)
++        Options.view_zoom_percent = min(400, Options.view_zoom_percent + inc);
++    else
++        Options.view_zoom_percent = max(50, Options.view_zoom_percent - inc);
++
++    mprf(MSGCH_PROMPT, "View zoom: %d%%", Options.view_zoom_percent);
++}
++
+ 
+ // ----------------------------------------------------------------------
+ // Layout helper classes
+@@ -99,7 +120,8 @@ public:
+         if (leftover_x() < 0)
+             return false;
+ 
+-        _increment(viewsz.x,   leftover_x(), Options.view_max_width);
++        _increment(viewsz.x,   leftover_x(),
++                   view_scaled_max(Options.view_max_width, VIEW_MIN_WIDTH));
+ 
+         if ((viewsz.x % 2) != 1)
+             --viewsz.x;
+@@ -117,7 +139,8 @@ public:
+         if (leftover_y() < 0)
+             return false;
+ 
+-        _increment(viewsz.y, leftover_leftcol_y(), Options.view_max_height);
++        _increment(viewsz.y, leftover_leftcol_y(),
++                   view_scaled_max(Options.view_max_height, VIEW_MIN_HEIGHT));
+         if ((viewsz.y % 2) != 1)
+             --viewsz.y;
+ 
+@@ -171,14 +194,16 @@ public:
+     {
+         // Don't let the mlist column steal all the width. Up front,
+         // take some for the view. If it makes the layout fail, that's fine.
+-        _increment(viewsz.x, MLIST_MIN_WIDTH/2, Options.view_max_width);
++        _increment(viewsz.x, MLIST_MIN_WIDTH/2,
++                   view_scaled_max(Options.view_max_width, VIEW_MIN_WIDTH));
+ 
+         // x: View and mlist share leftover; then hud gutter.
+         if (leftover_x() < 0)
+             return false;
+ 
+         _increment(mlistsz.x,  leftover_x()/2, MLIST_MAX_WIDTH);
+-        _increment(viewsz.x,   leftover_x(),   Options.view_max_width);
++        _increment(viewsz.x,   leftover_x(),
++                   view_scaled_max(Options.view_max_width, VIEW_MIN_WIDTH));
+ 
+         if ((viewsz.x % 2) != 1)
+             --viewsz.x;
+@@ -191,7 +216,8 @@ public:
+         if (leftover_y() < 0)
+             return false;
+ 
+-        _increment(viewsz.y, leftover_y(), Options.view_max_height);
++        _increment(viewsz.y, leftover_y(),
++                   view_scaled_max(Options.view_max_height, VIEW_MIN_HEIGHT));
+ 
+         if ((viewsz.y % 2) != 1)
+             --viewsz.y;
+diff --git a/crawl-ref/source/viewgeom.h b/crawl-ref/source/viewgeom.h
+index 2fb0ad8..0fdb050 100644
+--- a/crawl-ref/source/viewgeom.h
++++ b/crawl-ref/source/viewgeom.h
+@@ -164,6 +164,9 @@ public:
+     }
+ };
+ 
++int view_scaled_max(int base_max, int min_max);
++void view_adjust_zoom(bool zoom_in);
++
+ extern crawl_view_geometry crawl_view;
+ 
+ static inline coord_def view2grid(const coord_def &pos)
+diff --git a/crawl-ref/source/wiz-dgn.cc b/crawl-ref/source/wiz-dgn.cc
+index d6ebaca..8760dac 100644
+--- a/crawl-ref/source/wiz-dgn.cc
++++ b/crawl-ref/source/wiz-dgn.cc
+@@ -107,7 +107,7 @@ void wizard_level_travel(bool down)
+         up_stairs(stairs, false);
+ }
+ 
+-static void _wizard_go_to_level(const level_pos &pos)
++void wizard_go_to_level(const level_pos &pos)
+ {
+     dungeon_feature_type stair_taken =
+         absdungeon_depth(pos.id.branch, pos.id.depth) > env.absdepth0 ?
+@@ -163,7 +163,7 @@ void wizard_interlevel_travel()
+         return;
+     }
+ 
+-    _wizard_go_to_level(pos);
++    wizard_go_to_level(pos);
+ }
+ 
+ bool wizard_create_feature(const coord_def& pos)
+diff --git a/crawl-ref/source/wiz-dgn.h b/crawl-ref/source/wiz-dgn.h
+index 50a3f99..8d129aa 100644
+--- a/crawl-ref/source/wiz-dgn.h
++++ b/crawl-ref/source/wiz-dgn.h
+@@ -15,6 +15,7 @@ void wizard_map_level();
+ void wizard_place_stairs(bool down);
+ void wizard_level_travel(bool down);
+ void wizard_interlevel_travel();
++void wizard_go_to_level(const level_pos &pos);
+ void wizard_list_levels();
+ void wizard_recreate_level();
+ void wizard_clear_used_vaults();

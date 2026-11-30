@@ -8,11 +8,12 @@ import shutil
 import subprocess
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("checkout", type=Path)
+input_tree = parser.add_mutually_exclusive_group(required=True)
+input_tree.add_argument("checkout", type=Path, nargs="?")
+input_tree.add_argument("--prepared", action="store_true", help="use source already unpacked in .bcrawl-web with system build dependencies")
 parser.add_argument("-j", "--jobs", type=int, default=2)
 args = parser.parse_args()
 source = Path(__file__).resolve().parents[2]
-original = args.checkout.expanduser().resolve()
 build = source / ".bcrawl-web"
 game = build / "crawl-ref/source"
 state = source / "rcs/bcrawl"
@@ -23,10 +24,12 @@ def git(*arguments, cwd=build, check=True):
     return subprocess.run(["git", *arguments], cwd=cwd, check=check,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
-if not build.exists():
-    subprocess.run(["git", "clone", "--no-hardlinks", str(original), str(build)], check=True)
-if git("rev-parse", "HEAD").stdout != git("rev-parse", "HEAD", cwd=original).stdout:
-    parser.error("Build checkout and input checkout have different revisions.")
+if args.checkout:
+    original = args.checkout.expanduser().resolve()
+    if not build.exists():
+        subprocess.run(["git", "clone", "--no-hardlinks", str(original), str(build)], check=True)
+    if git("rev-parse", "HEAD").stdout != git("rev-parse", "HEAD", cwd=original).stdout:
+        parser.error("Build checkout and input checkout have different revisions.")
 # Later patches update some of the same lines. Resume after the latest installed one.
 pending = patches
 for i in reversed(range(len(patches))):
@@ -36,10 +39,11 @@ for i in reversed(range(len(patches))):
 for patch in pending:
     subprocess.run(["git", "apply", str(patch)], cwd=build, check=True)
 # The local fork already has its historical submodules. Reuse their sources.
-for dep in (original / "crawl-ref/source/contrib").iterdir():
-    dest = game / "contrib" / dep.name
-    if dep.is_dir() and (dep / ".git").exists() and (not dest.exists() or not any(dest.iterdir())):
-        shutil.copytree(dep, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "*.o", "*.a"))
+if args.checkout:
+    for dep in (original / "crawl-ref/source/contrib").iterdir():
+        dest = game / "contrib" / dep.name
+        if dep.is_dir() and (dep / ".git").exists() and (not dest.exists() or not any(dest.iterdir())):
+            shutil.copytree(dep, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "*.o", "*.a"))
 shutil.copyfile(source / "dat/defaults/webtiles-sounds.txt", game / "dat/defaults/webtiles-sounds.txt")
 # Use the same renderer and artwork, with bcrawl's own tile IDs and UI protocol.
 shared = source / "webserver/game_data/static"

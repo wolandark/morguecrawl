@@ -1,0 +1,15 @@
+games:
+  - id: bcrawl-web
+    name: Play improved bcrawl
+    recovery_engine: bcrawl
+    crawl_binary: /opt/morgue/crawl-ref/source/.bcrawl-web/crawl-ref/source/crawl
+    cwd: /opt/morgue/crawl-ref/source/.bcrawl-web/crawl-ref/source
+    client_path: /opt/morgue/crawl-ref/source/.bcrawl-web/crawl-ref/source/webserver/game_data
+    dir_path: /data/rcs/bcrawl/saves
+    rcfile_path: /data/rcs/bcrawl
+    macro_path: /data/rcs/bcrawl
+    morgue_path: /data/rcs/bcrawl/morgues/%n
+    socket_path: /data/rcs/bcrawl/sockets
+    inprogress_path: /data/rcs/bcrawl/running
+    ttyrec_path: /data/rcs/bcrawl/ttyrecs/%n
+    show_save_info: false

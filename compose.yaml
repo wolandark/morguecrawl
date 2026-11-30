@@ -1,0 +1,30 @@
+name: morguecrawl
+services:
+  webtiles:
+    build:
+      context: .
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+    init: true
+    # The WebTiles PTY launcher closes descriptors up to the soft limit on each fork.
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    restart: unless-stopped
+    stop_grace_period: 90s
+    ports:
+      - "${MORGUE_BIND:-0.0.0.0}:${MORGUE_PORT:-8080}:8080"
+    volumes:
+      - players:/data
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  players:

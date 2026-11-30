@@ -292,7 +292,24 @@
         </div>
       </div>
 
-      <div id="footer">{% include footer.html %}</div>
+      <footer id="footer">{% include footer.html %}</footer>
+
+      <dialog id="whats_new" aria-labelledby="news-title">
+        <form method="dialog">
+          <header class="dialog-heading">
+            <h2 id="news-title">What’s new</h2>
+            <button class="dialog-close" aria-label="Close" autofocus>×</button>
+          </header>
+          <ul>
+            <li><strong>More than one character.</strong> Choose New game to start a separate run in DCSS or improved bcrawl. Your other characters stay available in the lobby.</li>
+            <li><strong>A second chance.</strong> In Game options, you can escape death once per life and keep a recoverable save at death. Open Morgue recovery there to resume a lost run.</li>
+            <li><strong>A different view of the dungeon.</strong> Switch the PixiJS renderer and new tile art on or off separately. PixiJS adds torchlight, combat effects and an autoexplore trail.</li>
+            <li><strong>Room for your map.</strong> Zoom the dungeon independently of the text and drag the panel borders to resize the interface.</li>
+            <li><strong>Sound and ambience.</strong> Turn on the lobby ambience, listen to the Dungeon soundscape, or use the in-game music player. Toggle sound effects in Game options.</li>
+          </ul>
+          <div class="dialog-actions"><button>Back to lobby</button></div>
+        </form>
+      </dialog>
     </div>
 
     <div id="game" tabindex="-1">

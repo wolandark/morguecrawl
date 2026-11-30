@@ -1,0 +1,2 @@
+<span>Morguecrawl</span>
+<button type="button" id="news_button" aria-haspopup="dialog" aria-controls="whats_new">What’s new</button>

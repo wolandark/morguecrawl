@@ -21,6 +21,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     var logging_in = false;
     var showing_close_message = false;
     var current_hash;
+    let showNewsOnArrival = !location.hash || location.hash === "#lobby";
     var exit_reason, exit_message, exit_dump;
     var normal_exit = ["saved", "cancel", "quit", "won", "bailed out", "dead"];
     next_loading_img = 0;
@@ -183,6 +184,9 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     {
         if (showing_close_message) return;
 
+        const news = document.getElementById("whats_new");
+        if (layer !== "lobby" && news.open)
+            news.close();
         hide_prompt();
 
         $.each(layers, function (i, l) {
@@ -302,6 +306,8 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
 
     function handle_keydown(e)
     {
+        if (document.getElementById("whats_new").open)
+            return;
         if ($("#stale_processes_message").is(":visible"))
         {
             e.preventDefault();
@@ -1163,6 +1169,9 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         {
             show_dialog("#reset_pw");
         }
+        else if (showNewsOnArrival && !$(".floating_dialog:visible").length)
+            document.getElementById("whats_new").showModal();
+        showNewsOnArrival = false;
     }
 
     function go_admin()
@@ -1731,6 +1740,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
 
     $(document).ready(function () {
         bind_document_events();
+        $("#news_button").click(() => document.getElementById("whats_new").showModal());
         ambience.bind(document.querySelector(".lobby-ambience"));
 
         $(window).resize(function (ev) {

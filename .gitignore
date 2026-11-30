@@ -6,3 +6,7 @@
 *.sublime-workspace
 *.sublime-project
 games.d/
+
+# Local hosting settings and operator backups.
+.env
+/morguecrawl-players*.tar.gz

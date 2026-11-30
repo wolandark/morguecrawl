@@ -4,6 +4,10 @@
 
 Dungeon Crawl Stone Soup is a game of dungeon exploration, combat and magic, involving characters of diverse skills, worshipping deities of great power and caprice. To win, you'll need to be a master of tactics and strategy, and prevail against overwhelming odds.
 
+## Host Morguecrawl
+
+From this checkout, run `docker compose up -d` and open `http://localhost:8080`. The lobby serves both Dungeon Crawl Stone Soup and improved bcrawl. For a public domain, HTTPS, backups, and VPS sizing, see the [hosting guide](deploy/README.md).
+
 ## Contents
 
 1. [How to Play](#how-to-play)

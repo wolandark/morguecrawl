@@ -1,0 +1,3 @@
+{$MORGUE_DOMAIN} {
+    reverse_proxy webtiles:8080
+}

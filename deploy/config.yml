@@ -1,0 +1,3 @@
+password_db: /data/passwd.db3
+settings_db: /data/user_settings.db3
+crypt_algorithm: "6"

@@ -36,7 +36,7 @@ body {
     color: #cecece;
 }
 
-#lobby > .login_placeholder, .lobby-heading, #play_now, #lobby_body {
+#lobby > .login_placeholder, .lobby-heading, #play_now, #lobby_body, #lobby > footer {
     max-width: 800px;
     margin-inline: auto;
     font: 13px Arial, sans-serif;
@@ -170,6 +170,30 @@ body {
     text-decoration: none;
 }
 #play_now .continue-game:hover, #new_game_button:hover { background: #383838; border-color: #666; }
+
+#lobby > footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid #444;
+    color: #aaa;
+}
+#footer button {
+    padding: 4px 0 4px 8px;
+    border: 0;
+    background: transparent;
+    color: #bbd29f;
+    font: inherit;
+    cursor: pointer;
+}
+#footer button:hover { text-decoration: underline; }
+#lobby #whats_new { width: min(490px, calc(100% - 24px)); margin-block: 0; }
+#whats_new::backdrop { background: rgb(0 0 0 / 65%); }
+#whats_new ul { list-style: none; margin: 0; padding: 0; }
+#whats_new li + li { margin-top: 12px; }
+#whats_new strong { color: #dedbd4; }
 
 #lobby_body { padding-top: 24px; overflow-x: auto; }
 #lobby #player_list th { padding-block: 6px; border-bottom: 1px solid #444; }
@@ -323,7 +347,7 @@ body {
     text-align: center;
 }
 
-#lobby .floating_dialog {
+#lobby :is(.floating_dialog, dialog) {
     box-sizing: border-box;
     position: fixed;
     inset: clamp(12px, 6vh, 50px) 0 auto;
@@ -353,7 +377,7 @@ body {
     margin-bottom: 18px;
     background: #202020;
 }
-#lobby .floating_dialog h2 {
+#lobby :is(.floating_dialog, dialog) h2 {
     margin: 0;
     color: #dedbd4;
     font: normal 25px Georgia, serif;
@@ -375,7 +399,7 @@ body {
     display: block;
     margin: 12px 0 4px;
 }
-#lobby .floating_dialog :is(button, .button) {
+#lobby :is(.floating_dialog, dialog) :is(button, .button) {
     padding: 6px 14px;
     border: 1px solid #484848;
     border-radius: 2px;
@@ -384,8 +408,8 @@ body {
     font: 12px/1.4 Arial, sans-serif;
     cursor: pointer;
 }
-#lobby .floating_dialog :is(button, .button):hover { border-color: #666; background: #383838; }
-#lobby .floating_dialog .dialog-close {
+#lobby :is(.floating_dialog, dialog) :is(button, .button):hover { border-color: #666; background: #383838; }
+#lobby :is(.floating_dialog, dialog) .dialog-close {
     flex: 0 0 32px;
     height: 32px;
     margin-left: auto;
@@ -393,7 +417,7 @@ body {
     font: 22px/1 Arial, sans-serif;
 }
 #lobby .floating_dialog :is(input, select, textarea):focus-visible { outline: 2px solid #a6bf8b; outline-offset: 2px; }
-#lobby .floating_dialog .dialog-actions {
+#lobby :is(.floating_dialog, dialog) .dialog-actions {
     display: flex;
     justify-content: end;
     gap: 8px;
@@ -445,7 +469,7 @@ body {
     font: 12px/1.5 var(--crt-font);
 }
 @media (max-width: 560px) {
-    #lobby .floating_dialog { top: 12px; max-height: calc(100dvh - 24px); padding: 16px; }
+    #lobby :is(.floating_dialog, dialog) { top: 12px; max-height: calc(100dvh - 24px); padding: 16px; }
     .option-groups { grid-template-columns: 1fr; gap: 16px; }
     .recovery-controls { flex-wrap: wrap; }
     #lobby .recovery-controls select { flex-basis: 100%; }
