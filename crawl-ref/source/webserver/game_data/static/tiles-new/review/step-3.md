@@ -8,7 +8,7 @@ The browser comparison shows the same wizard test room on Dungeon:1 at game time
 
 The single mapping adds 194 feature tile names and 91 item tile names. The features include connected gates in both orientations, transparent and Crypt doors, branch-specific stairs, hatches, and altar variants. The common item selection includes plain and enchanted early equipment, stones and poisoned darts, gold quantities, all 23 potion appearances, and 12 scroll tiles. The original potion-type labels still overlay the new bottles. Unmapped equipment and artefacts use the original DCSS art.
 
-Each PNG is 64 × 64 and uses nearest-neighbour enlargement of a 32 × 32 pixel grid. The validator checks the palette, alpha, alignment and gate joins. The Jiyva altar changes shape between its twelve frames. Gold piles use the generated coin with counts matching the original quantity tiles.
+Each PNG is 64 × 64 and uses nearest-neighbour enlargement of a 32 × 32 pixel grid. The validator checks the palette, alpha, alignment and gate joins. The Jiyva altar changes shape between its twelve frames. Gold piles use the coin sprite with counts matching the original quantity tiles.
 
 ## Files in this phase
 
@@ -303,49 +303,3 @@ tiles-new/review/objects.png
 tiles-new/review/step-3.md
 tiles-new/validate.py
 ```
-
-## Image prompts
-
-The built-in image generator produced the source sheets with transparent background enabled. Each prompt starts with the following style guide verbatim.
-
-> Clean dark-fantasy pixel art. Light every figure from the top left. Use a limited palette, crisp pixel clusters, a clear dark outline and a transparent background. Center each figure in its grid cell with its feet on the same baseline.
-
-The doors, stairs, altar, gear, potion, scroll and enchanted equipment prompts continue with this shared paragraph.
-
-> A production sprite sheet for Dungeon Crawl Stone Soup viewed from above and slightly from the front, straight-on and orthographic. Strict regular grid. Identical square cell dimensions, exactly one centered isolated complete object per cell, clearly separated by generously transparent margins on all sides. No lettering, labels, cell dividers, scenery, ground, shadows outside silhouettes or decorative framing. Compose as true 32x32 retro pixel icons with broad decisive color clusters, readable at 1x.
-
-### Doors
-
-4 columns x 4 rows, square atlas. Show all 16 entries in this exact row-major order. Each is a single front-facing dungeon doorway, no ground, styled within same squat stone jamb footprint. Row 1: closed iron-braced oak door; same open oak door swung aside with clear transparent passage; same closed warned door marked by a big glowing cyan rune; same closed sealed door crossed by thick red chains. Row 2: broken oak doorway, splintered planks and an open passage; closed see-through barred portcullis with visible gaps; fully lifted portcullis with empty passage; closed iron portcullis with luminous turquoise warning rune and gaps. Row 3: sealed barred door with red crossed chains and gaps; broken portcullis bent upwards; closed gothic crypt door bone-white skull carved into stone; open crypt doorway showing transparent passage. Row 4: broken crypt door rubble; fleshy closed magical orifice red membranous folds; fleshy open orifice wide black aperture; ruined fleshy opening torn apart with a clear passage.
-
-### Stairs
-
-6 columns x 3 rows, wide 2:1 image, 18 icons. Design stairways using old video game up/down language: UP is a freestanding raised flight with exposed masonry side and a bright landing at top. DOWN is a recessed stairwell cut into earth with a stone curb, steps dwindling into black hole. All staircases an oblique side view to see ascending vs descending; a physical staircase only, no signs, no arrows. Row 1: gray stone DOWN stairwell; gray stone UP stairs; wood escape hatch with ladder DOWN into black hole; wooden ladder UP rising from ground; sea-blue shell stone DOWN stairwell; sea-blue shell stone UP steps. Row 2: iron metal DOWN stairwell; iron metal UP steps; violet draconic stone DOWN stairwell; violet draconic stone UP steps; lime slime covered DOWN stairwell; lime slime covered UP steps. Row 3: blocked UP stairs barred with red chains; blocked DOWN stairwell barred with red chains; one-way UP stairs with golden raised threshold; one-way DOWN stairwell with golden threshold; chaotic violet spiral abyssal staircase; dungeon exit, golden daylight shining through an ancient stone arch.
-
-### Altars1
-
-4 by 4 square sheet of 16 separate ancient religious altars on squat stone plinths with prominent iconic silhouettes. Strict row-major subjects. Row 1: Zin lawful white marble silver scales; the Shining One brilliant gold sunburst on ivory; Kikubaaqudgha bleached skulls above black obsidian; Yredelemnul purple-black basalt funerary obelisk. Row 2: Xom grinning two-tone carnival mask; Vehumet magenta crystal with destructive magic; Okawaru crossed iron swords over bronze shield; Makhleb brazier with demonic red flame. Row 3: Sif Muna open azure spellbook; Trog notched bloodied great axe embedded in a stump; Nemelex Xobeh fanned ornate purple playing cards; Elyvilon white feathered wings. Row 4: Lugonu corrupted fractured violet stone vortex; Beogh rough tusked orc head idol; Jiyva translucent lime green gelatinous mound on dark plinth; Fedhas lush plant with white blossoms on mossy stump.
-
-### Altars2
-
-4 columns by 3 rows, 12 religious altar icons, front overhead view. Row 1: Cheibriados bronze hourglass; Ashenzari shattered dark tablet tightly bound by silver chains; Dithmenos hooded shadow effigy with violet eyes; Gozag small golden shrine piled with coins. Row 2: Qazlal lightning bolt emerging from storm cloud on stone plinth; Ru stone sacrificial palm with red wound; Pakellas bronze arcane apparatus with turquoise crystal; Uskayaw ruby dancing mask with sweeping gold ribbons. Row 3: Hepliaklqana weathered sandstone ancestor bust; Wu Jian three distinct curved jade swords; Ignis a dying orange ember in a cracked iron brazier; mysterious ecumenical altar plain weatherworn stone with an obscured neutral symbol and a gray drape.
-
-### Gear
-
-6 columns x 4 rows, 24 distinct loose dungeon loot icons. Each centered on transparent. Worn practical equipment resting on a diagonal, bright edge highlights, simple broad chunky silhouettes. Row 1: plain steel dagger; straight short sword; oak club; heavy flanged iron mace; single-bit hand axe; long ash spear. Row 2: leather cord sling; strung shortbow; curved falchion; iron chain flail; coiled leather whip; single round smooth throwing stone. Row 3: sleeveless brown leather armor; folded blue cloth robe; iron ring mail shirt; overlapping steel scale mail; round wood buckler; brown leather boots pair. Row 4: rough animal pelt; pair of leather gloves; plain iron helmet; hunter's cloak deep green; three poison-tipped green throwing darts; a single round hammered gold coin at slight oblique angle with a thick visible raised rim.
-
-### Potions
-
-6 columns x 4 rows, 24 separate icons. First 23 icons are squat potion bottles upright with a cork stopper, no words or labels, distinct bottle silhouettes and a glint of glass, filled with liquid exactly as specified. Last is a mysterious altar. Row 1: plain unknown colorless glass bottle; brilliant royal blue bottle; jet black potion with silver rim; metallic silver bottle; cyan vial; magenta bottle. Row 2: orange vial; very dark smoky bottle; ruby red flask; yellow potion; emerald green bottle; brown potion. Row 3: pink flask; white milky bottle; pale green bubbly potion with big bubbles; cloudy gray potion; sparkling effervescent light blue; copper fizzy with many bubbles. Row 4: ornate golden potion; murky swamp green; puce dusty brownish-purple; deep wine violet-red; sky blue potion; final icon instead of potion is an ANONYMOUS altar, a mysterious dark gray stone monolith with a gray veil and no insignia.
-
-### Scrolls
-
-4 columns x 3 rows of 12 distinct magic scroll icons exactly. Each a parchment open scroll with curled ends, a single bold highly legible magical sigil occupying its face, no words. Row 1: unidentified warm parchment scroll tied shut with plain brown cord (only closed scroll); identify yellow scroll with large eye; teleportation purple scroll with curved teleport arrow; fear blue scroll with frightened skull. Row 2: noise gray scroll with sound waves; enchant weapon mint scroll with a blade; enchant armour mint scroll with a shield; blinking violet scroll with tiny blink star. Row 3: fog blue scroll with pale cloud; revelation golden scroll with compass rose; immolation dark red scroll with bright flame; poison ochre scroll with green venom droplet.
-
-### Enchanted
-
-Four columns by three rows of twelve isolated enchanted equipment icons. Each has one conspicuous blue-white magical inlay and a little turquoise glint on metal, a sturdy profile, and excellent silhouette at native 32-pixel size. Keep generous empty padding inside each cell. Row 1: a small runed dagger, a longer straight short sword, a heavy flanged iron mace with azure runes, a single-bladed hand axe. Row 2: a long ash spear, short wooden club with runic bands, curved falchion, spiked flail attached by chain. Row 3: an enchanted brown leather jerkin with bright stitching, an enchanted dark violet robe with celestial embroidery, a round wooden buckler with an arcane central boss, iron ring-mail shirt with blue runic clasp.
-
-### Gates
-
-Production sheet of fourteen WIDE HORIZONTAL GATES for the approved dark fantasy tile set. Overall atlas is almost square, composed of TWO columns and SEVEN rows. Each entry is a single extra-wide, low rectangular gateway spanning three square floor tiles across (3:1 width to height). All entries separated by wide strips of fully transparent background. Straight-on view. Continuous horizontal stone lintel, only two outer jambs, parallel iron bands and repeatable center span. The OPEN state must have a clear transparent interior. Large simple chunky stone blocks. Exact row order left then right: row 1 closed iron-braced oak gate / same oak gate swung OPEN with transparent passage; row 2 closed oak gate with luminous cyan warning runes / closed oak gate barred by red seals and chains; row 3 splintered broken oak gate / closed see-through iron portcullis; row 4 open fully lifted portcullis / barred portcullis with cyan warning runes; row 5 iron bars bound in red sealing chains / broken bent bars portcullis raised; row 6 closed gray crypt gate with bone skulls / open crypt gate with transparent opening; row 7 broken crumbling crypt gate / a plain disused stone lintel. No captions, no grid lines, no individual repeated arched doors. Two long objects across each of seven rows.

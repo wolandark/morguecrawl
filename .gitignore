@@ -10,3 +10,26 @@ games.d/
 # Local hosting settings and operator backups.
 .env
 /morguecrawl-players*.tar.gz
+
+# Local development instructions
+[Aa][Gg][Ee][Nn][Tt].md
+[Aa][Gg][Ee][Nn][Tt][Ss].md
+AGENTS.override.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+CODEX.md
+AI.md
+SKILL.md
+copilot-instructions.md
+*.agent.md
+*.instructions.md
+*.prompt.md
+**/.agents/**/*.md
+**/.claude/**/*.md
+**/.codex/**/*.md
+**/.cursor/**/*.md
+**/.gemini/**/*.md
+**/.github/agents/**/*.md
+**/.github/skills/**/*.md
+**/.github/prompts/**/*.md

@@ -1,1 +1,0 @@
-Apply project changes to both this checkout and the live Morguecrawl deployment at `/opt/morguecrawl` on `153.75.88.127`. Verify the affected behavior locally and on the public server before reporting completion.

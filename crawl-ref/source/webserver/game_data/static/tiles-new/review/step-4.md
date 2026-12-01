@@ -6,7 +6,7 @@ The two browser captures show the same room at turn 676.4 on Dungeon:1. At 100% 
 
 ## Art and coverage
 
-Image generation produced 50 reference-guided sheets using the [approved style guide](../STYLE.md). The new mappings cover 1,553 monster frames and 1,084 additional tiles for bodies, equipment-compatible bases, tentacle overlays and other composite parts. These are tile counts. One creature can have many frames. There are 860 colour variants derived from generated art, including Pandemonium lord parts. Sensed monsters keep their threat indicators. Player ghosts use their race bodies and the game's equipment layers. Dancing weapons and haunted armour retain the item selected by the game.
+The 50 source sheets follow the [tile style guide](../STYLE.md). The new mappings cover 1,553 monster frames and 1,084 additional tiles for bodies, equipment-compatible bases, tentacle overlays and other composite parts. These are tile counts. One creature can have many frames. There are 860 colour variants derived from the base sprites, including Pandemonium lord parts. Sensed monsters keep their threat indicators. Player ghosts use their race bodies and the game's equipment layers. Dancing weapons and haunted armour retain the item selected by the game.
 
 The runtime loads 11 sheets. To add a sprite, put a square PNG under `tiles-new/` and assign its path to the DCSS name in `mapping.json`. A packed entry such as `monsters/actors-01.png#2,3` selects column 2 and row 3, counted from zero, on a 64-pixel grid. A missing image or an invalid frame uses the original DCSS tile.
 
