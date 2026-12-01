@@ -303,6 +303,8 @@ def bind_server_sockets():
 def bind_server(nonsecure_sockets, secure_sockets):
     settings = {
         "static_path": config.get('static_path'),
+        # Keep idle WebSockets active across reverse proxies, even in background tabs.
+        "websocket_ping_interval": 25,
         "template_loader": util.DynamicTemplateLoader.get(config.get('template_path')),
         "debug": bool(config.get('development_mode', False)),
         }

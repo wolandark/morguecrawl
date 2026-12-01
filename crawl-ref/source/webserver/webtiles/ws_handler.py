@@ -1060,6 +1060,11 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
     def pong(self):
         self.received_pong = True
 
+    def on_pong(self, data):
+        # A background tab can answer a protocol ping while its JavaScript is paused.
+        if self.is_in_lobby():
+            self.received_pong = True
+
     def rcfile_path(self, game_id):
         if game_id not in config.games:
             return None

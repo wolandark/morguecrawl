@@ -270,10 +270,8 @@ init_player_program = "./util/webtiles-init-player.sh"
 # rounded up to that setting
 # max_idle_time = 5 * 60 * 60
 
-# the maximum allowed idle time in the lobby. Negative values will disable the
-# lobby idle timer. This timer is rounded up to the value of the
-# `connection_timeout` setting, similar to `max_idle_time`.
-# max_lobby_idle_time = 3 * 60 * 60
+# Keep a connected lobby open until the visitor leaves.
+max_lobby_idle_time = 0
 
 # use_gzip = True
 
