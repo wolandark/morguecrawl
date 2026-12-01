@@ -1,7 +1,17 @@
 define(function () {
     "use strict";
-    let context, source, gain, pending, room, enabled = false;
+    const preference = "webtiles.ambience";
+    let context, source, gain, pending, room, enabled = true;
+    try { enabled = localStorage.getItem(preference) !== "false"; }
+    catch (_) { /* Keep the preference for this visit when storage is blocked. */ }
     const buttons = new Set();
+
+    // Browsers can suspend Web Audio until a trusted click or keypress.
+    function unlock() {
+        if (enabled && room && context?.state === "suspended") update();
+    }
+    document.addEventListener("click", unlock, true);
+    document.addEventListener("keydown", unlock, true);
 
     function controls() {
         for (const button of buttons) {
@@ -30,6 +40,7 @@ define(function () {
         try {
             context = context || new AudioContext();
             await context.resume();
+            if (request.signal.aborted) return;
             const response = await fetch("/static/music/" + room + ".ogg", {signal: request.signal});
             if (!response.ok) throw Error(response.statusText);
             const buffer = await context.decodeAudioData(await response.arrayBuffer());
@@ -44,6 +55,7 @@ define(function () {
             source.start();
         } catch (error) {
             if (request.signal.aborted) return;
+            if (error.name === "NotAllowedError" && context?.state === "suspended") return;
             console.warn("Ambient audio unavailable", error);
             enabled = false;
             controls();
@@ -62,6 +74,8 @@ define(function () {
         controls();
         button.onclick = function () {
             enabled = !enabled;
+            try { localStorage.setItem(preference, String(enabled)); }
+            catch (_) { /* The in-memory choice still applies. */ }
             if (enabled && music) music.pause();
             update();
         };

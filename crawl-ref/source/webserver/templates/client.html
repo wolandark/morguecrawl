@@ -9,7 +9,10 @@
       {% set fail_safe_game_version = globals().get('game_version', '') %}
       var socket_server = "{{ socket_server }}";
       var game_version = "{{ fail_safe_game_version }}";
-      var require = {paths: {client: "/static/scripts/client.js?v={{ StaticFileHandler.get_content_version(join(config.get('static_path'), 'scripts/client.js')) }}"}};
+      var require = {paths: {
+        client: "/static/scripts/client.js?v={{ StaticFileHandler.get_content_version(join(config.get('static_path'), 'scripts/client.js')) }}",
+        ambience: "/static/scripts/ambience.js?v={{ StaticFileHandler.get_content_version(join(config.get('static_path'), 'scripts/ambience.js')) }}"
+      }};
     </script>
     <script src="{{ static_url("scripts/contrib/require.js") }}" data-main="/static/scripts/app"></script>
     {# The lobby template reloads live, while Tornado caches static_url hashes until restart. #}
@@ -198,7 +201,7 @@
 
       <div class="lobby-heading">
         <div id="banner">{% include banner.html %}</div>
-        <button class="lobby-ambience" type="button" hidden>Ambience off</button>
+        <button class="lobby-ambience" type="button" hidden>Ambience on</button>
       </div>
 
       <div id="account_restricted" style="display:none;">
@@ -305,7 +308,7 @@
             <li><strong>A second chance.</strong> In Game options, you can escape death once per life and keep a recoverable save at death. Open Morgue recovery there to resume a lost run.</li>
             <li><strong>A different view of the dungeon.</strong> Switch the PixiJS renderer and new tile art on or off separately. PixiJS adds torchlight, combat effects and an autoexplore trail.</li>
             <li><strong>Room for your map.</strong> Zoom the dungeon independently of the text and drag the panel borders to resize the interface.</li>
-            <li><strong>Sound and ambience.</strong> Turn on the lobby ambience, listen to the Dungeon soundscape, or use the in-game music player. Toggle sound effects in Game options.</li>
+            <li><strong>Sound and ambience.</strong> Ambience is on by default in the lobby and the Dungeon. Use the Ambience button to mute it, or choose a track in the in-game music player. Toggle sound effects in Game options.</li>
           </ul>
           <div class="dialog-actions"><button>Back to lobby</button></div>
         </form>
