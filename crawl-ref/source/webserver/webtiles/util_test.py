@@ -53,4 +53,8 @@ def test_character_slots(tmp_path):
     (second / "Bob.cs").touch()
     (root / "3").symlink_to(first, target_is_directory=True)
     assert util.character_slots(root, "Ada") == {1: first}
+    empty = util.new_character_slot(root)
+    assert util.character_slots(root, "Ada", resume_slot=4) == {1: first, 4: empty}
+    for unavailable in (2, 3, 5):
+        assert util.character_slots(root, "Ada", resume_slot=unavailable) == {1: first}
     assert original.read_bytes() == b"existing save"

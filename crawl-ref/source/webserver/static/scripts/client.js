@@ -1481,7 +1481,8 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             const saved = play[1].match(/^(.+)\/slot\/(\d+)$/);
             send_message("play", {
                 game_id: saved ? saved[1] : play[1],
-                slot: saved ? Number(saved[2]) : undefined, morgue: pendingMorgue
+                slot: saved ? Number(saved[2]) : undefined, morgue: pendingMorgue,
+                resume_setup: saved && history.state?.reconnect === location.hash ? true : undefined
             });
             pendingMorgue = undefined;
         }
@@ -1906,32 +1907,38 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
                 enqueue_messages(msg.data);
             };
 
-            socket.onerror = function ()
-            {
-                if (!showing_close_message)
-                {
-                    set_layer("crt");
-                    $("#crt").html("");
-                    $("#crt").append("The WebSocket connection failed.<br>");
-                    showing_close_message = true;
-                }
-            };
-
             socket.onclose = function (ev)
             {
+                if (showing_close_message) return;
+                cleanup();
                 ambience.setRoom(null);
-                if (!showing_close_message)
+                set_layer("crt");
+                chat.reset_visibility(false);
+                showing_close_message = true;
+                if (ev.code === 1008 || ev.code >= 4000 || (ev.code === 1000 && ev.reason))
                 {
-                    set_layer("crt");
-                    $("#crt").html("");
-                    $("#crt").append("The Websocket connection was closed.<br>");
-                    if (ev.reason)
-                    {
-                        $("#crt").append("Reason:<br>" + ev.reason + "<br>");
-                    }
-                    $("#crt").append("Reload to try again.<br>");
-                    showing_close_message = true;
+                    $("#crt").text(ev.reason || "The server declined this connection.");
+                    return;
                 }
+
+                $("#crt").attr("role", "status").text("Connection lost. Reconnecting…");
+                let delay = 1000;
+                function retry()
+                {
+                    // Start a fresh game client at the current slot once the socket is reachable.
+                    const probe = new WebSocket(socket_server, "no-compression");
+                    probe.onopen = function () {
+                        probe.onclose = null;
+                        probe.close();
+                        history.replaceState({reconnect: location.hash}, "");
+                        location.reload();
+                    };
+                    probe.onclose = function () {
+                        delay = Math.min(delay * 2, 30000);
+                        setTimeout(retry, delay);
+                    };
+                }
+                setTimeout(retry, delay);
             };
         }
         else

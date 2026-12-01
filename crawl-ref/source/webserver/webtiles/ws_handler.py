@@ -767,7 +767,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         rc_dir = config.game_param(game_id, "rcfile_path", username=self.username)
         return Path(rc_dir).resolve() / "characters" / game_id / self.username
 
-    def start_crawl(self, game_id, morgue=None, slot=None):
+    def start_crawl(self, game_id, morgue=None, slot=None, resume_setup=False):
         if config.get('dgl_mode') and game_id not in config.games:
             self.go_lobby()
             return
@@ -825,7 +825,8 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                 if slot == "new":
                     character_dir = util.new_character_slot(root)
                 elif type(slot) is int:
-                    character_dir = util.character_slots(root, self.username).get(slot)
+                    character_dir = util.character_slots(root, self.username,
+                        resume_slot=slot if resume_setup is True else None).get(slot)
                 if character_dir is None:
                     self.send_message("play_error", reason="This saved character is no longer available.")
                     return
@@ -1062,8 +1063,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
 
     def on_pong(self, data):
         # A background tab can answer a protocol ping while its JavaScript is paused.
-        if self.is_in_lobby():
-            self.received_pong = True
+        self.received_pong = True
 
     def rcfile_path(self, game_id):
         if game_id not in config.games:

@@ -400,8 +400,8 @@ def player_morgues(directory, username):
     return result
 
 
-def character_slots(root, username):
-    """List occupied slots only. Cancelled and dead characters have no .cs file."""
+def character_slots(root, username, resume_slot=None):
+    """List saved characters, allowing an empty setup slot during reconnection."""
     occupied = {}
     if root.is_dir():
         for directory in root.iterdir():
@@ -409,6 +409,9 @@ def character_slots(root, username):
                 save = directory / (username + ".cs")
                 if not save.is_symlink() and save.is_file():
                     occupied[int(directory.name)] = directory
+                elif (resume_slot == int(directory.name) and directory.is_dir()
+                      and not any(directory.iterdir())):
+                    occupied[resume_slot] = directory
     return occupied
 
 
