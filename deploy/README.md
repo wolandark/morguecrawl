@@ -22,6 +22,8 @@ MORGUE_DOMAIN=crawl.example.org
 
 Run `docker compose up -d` and open your domain over HTTPS. Caddy obtains and renews a certificate, redirects HTTP, and proxies the WebSocket. This configuration publishes only 80 and 443. Caddy keeps certificate state in its own named volume. If a reverse proxy already occupies those ports, use the IP configuration bound to loopback and proxy to that port with WebSocket upgrades and the original Host header.
 
+The live Morguecrawl VPS also includes `compose.host.yaml` as the last file in `COMPOSE_FILE`. It loads `Caddyfile.host`, which serves `morguecrawl.xyz`, `www.morguecrawl.xyz` and the existing IP address. Keep port 80 reachable for certificate renewal through Cloudflare.
+
 ## Data and upgrades
 
 The named volume `morguecrawl_players` holds both account databases, preferences, primary saves, character slots, scores, morgues and recovery snapshots. The image ships the PixiJS clients, art, Foley, original ambient loops and music. Audio generation and the desktop bcrawl checkout are build-time development tools and are unnecessary on the VPS.
