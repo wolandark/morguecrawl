@@ -309,7 +309,7 @@ max_lobby_idle_time = 0
 # a nick is allowed if it matches this regex. It is not recommended to modify
 # this unless you really know what you're doing, and this default should not
 # ever be modified to something less restrictive for official servers.
-# nick_regex = r"^[a-zA-Z0-9]{3,20}$"
+# nick_regex = r"^[a-zA-Z0-9]{2,20}$"
 #
 # 2. `nick_check_fun` if defined, is a function that returns true on valid
 # nicknames. You can use this for arbitrary custom nick checks in a server

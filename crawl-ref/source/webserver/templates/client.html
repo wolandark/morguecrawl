@@ -50,10 +50,13 @@
 
       <div id="register" class="floating_dialog" style="display: none;" role="dialog" aria-labelledby="register_title">
         <h2 id="register_title">Register</h2>
-        <span id="register_message"></span>
+        <span id="register_message" role="status"></span>
         <form action="#" id="register_form">
           <label for="reg_username">Username:</label>
-          <input class="text" type="text" name="username" id="reg_username">
+          {% set nick_hint = config.nickname_hint() %}
+          <input class="text" type="text" name="username" id="reg_username" required
+                 {% if nick_hint %}pattern="{{ config.get('nick_regex') }}" title="{{ nick_hint }}" aria-describedby="reg_username_hint"{% end %}>
+          {% if nick_hint %}<small id="reg_username_hint">{{ nick_hint }}</small>{% end %}
           <label for="reg_password">Password:</label>
           <input class="text" type="password" name="reg_password" id="reg_password">
           <label for="reg_repeat_password">Repeat password:</label>

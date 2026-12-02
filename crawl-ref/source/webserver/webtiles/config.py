@@ -76,7 +76,7 @@ defaults = {
     'max_lobby_idle_time': 3 * 60 * 60,
     'use_gzip': True,
     'kill_timeout': 10,
-    'nick_regex': r"^[a-zA-Z0-9]{3,20}$",
+    'nick_regex': r"^[a-zA-Z0-9]{2,20}$",
     'max_passwd_length': 20,
     'allow_password_reset': False,
     'admin_password_reset': False,
@@ -508,16 +508,23 @@ def add_ban_list(ban_list):
     set('banned', cur)
 
 
-# check a username against various config options that may disallow it
-def check_name(username):
-    # note: it's possible that nick_regex should be handled differently, since
-    # it is always set and used as a syntactic check; the others are used
-    # check for bad names of some kind
+def nickname_hint():
+    if get('nick_regex') == defaults['nick_regex']:
+        return "Use 2–20 letters (A–Z) or digits (0–9)."
+    return ""
+
+
+def registration_name_error(username):
     if not re.match(get('nick_regex'), username):
-        return False
-    if get('nick_check_fun') and not get('nick_check_fun')(username):
-        return False
-    return not bans.do_ban_check(username, get('banned'))
+        return nickname_hint() or "This username has an invalid format."
+    if ((get('nick_check_fun') and not get('nick_check_fun')(username))
+            or bans.do_ban_check(username, get('banned'))):
+        return "This username is unavailable."
+    return None
+
+
+def check_name(username):
+    return registration_name_error(username) is None
 
 
 def load_banfile(path, require_exists=False):

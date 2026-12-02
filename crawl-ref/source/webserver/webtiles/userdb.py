@@ -339,8 +339,9 @@ def register_user(username, passwd, email):  # type: (str, str, str) -> Optional
         if result:
             return result
     username = username.strip()
-    if not config.check_name(username):
-        return "Account creation failed."
+    error = config.registration_name_error(username)
+    if error:
+        return error
 
     crypted_pw = encrypt_pw(passwd)
 
@@ -736,6 +737,17 @@ class UserDBTest(unittest.TestCase):
         self.assertEqual(u.id, u2.id)
         self.assertEqual(u.username, u2.username)
         self.assertEqual(u.flags, u2.flags)
+
+    def test_registration_name(self):
+        for name in ("q", "q.c", "a" * 21):
+            self.assertEqual(register_user(name, "hunter2", ""), config.nickname_hint())
+        self.assertIsNone(register_user("qc", "hunter2", ""))
+        self.assertTrue(user_passwd_match("QC", "hunter2")[0])
+        self.assertEqual(register_user("QC", "hunter2", ""), "User already exists!")
+        self.config_shim["nick_regex"] = r"^[A-Z]{4}$"
+        self.assertEqual(register_user("ab", "hunter2", ""), "This username has an invalid format.")
+        self.config_shim["nick_check_fun"] = lambda name: False
+        self.assertEqual(register_user("ABCD", "hunter2", ""), "This username is unavailable.")
 
     def test_passwords(self):
         register_user("test", "hunter2", "test@example.com")
