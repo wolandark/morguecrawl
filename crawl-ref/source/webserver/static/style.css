@@ -29,15 +29,17 @@ body {
 }
 
 #lobby {
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     min-height: 100%;
-    padding: 23px 22px 65px;
+    padding: 23px 22px 16px;
     background: #181818;
     color: #cecece;
 }
 
 #lobby > .login_placeholder, .lobby-heading, #play_now, #lobby_body, #lobby > footer {
-    max-width: 800px;
+    width: min(100%, 800px);
     margin-inline: auto;
     font: 13px Arial, sans-serif;
 }
@@ -141,7 +143,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 36px;
+    margin-top: auto;
     padding-top: 14px;
     border-top: 1px solid #444;
     color: #aaa;
@@ -161,6 +163,7 @@ body {
 #whats_new li + li { margin-top: 12px; }
 #whats_new strong { color: #dedbd4; }
 
+#play_now, #lobby_body { padding-bottom: 20px; }
 #lobby_body { padding-top: 24px; overflow-x: auto; }
 #lobby #player_list th { padding-block: 6px; border-bottom: 1px solid #444; }
 
