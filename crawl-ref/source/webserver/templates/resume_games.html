@@ -1,0 +1,25 @@
+<h2>Saved characters</h2>
+{% for row in saves %}
+  <div class="game-row character-row">
+    <div class="game-name">{{ row["name"] }}
+      <div class="game-description">{{ row["edition"] }}{% if row["level"] %} · Level {{ row["level"] }}{% end %}{% if row["slot"] %} · Slot {{ row["slot"] }}{% end %}{% if row["date"] %} · {{ row["date"] }}{% end %}</div>
+    </div>
+    <a class="game-action" href="#play-{{ row['game'] }}{{ '/slot/%d' % row['slot'] if row['slot'] else '' }}">Resume</a>
+  </div>
+{% end %}
+{% if not saves %}<p>No saved characters yet.</p>{% end %}
+<h2>Crawl out of the morgue</h2>
+{% if morgues %}<p>Snapshots restore the saved game. Text dumps rebuild an approximate character. Both open in a new slot.</p>{% end %}
+{% for row in morgues %}
+  <div class="game-row character-row">
+    <div class="game-name">{{ row["name"] }}
+      <div class="game-description">{% if row["title"] %}{{ row["title"] }} · {% end %}{{ row["edition"] }}{% if row["level"] %} · Level {{ row["level"] }}{% end %} · {{ row["date"] }}</div>
+    </div>
+    <div class="recover-actions">
+      {% for field, label in (("snapshot", "Restore snapshot"), ("text", "Rebuild from text")) %}
+        {% if row[field] %}<button type="button" class="game-action" data-game="{{ row['game'] }}" data-morgue="{{ row[field] }}">{{ label }}</button>{% end %}
+      {% end %}
+    </div>
+  </div>
+{% end %}
+{% if not morgues %}<p>No morgue files yet.</p>{% end %}

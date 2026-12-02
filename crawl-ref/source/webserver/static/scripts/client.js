@@ -1018,7 +1018,8 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         editing_rc = id;
     }
 
-    let forkEngine, pendingMorgue;
+    let forkEngine;
+    let resumeSelected = false;
     function sync_option_controls() {
         const rc = $("#rc_file_contents").val();
         $("#fork_options [data-rc]").each(function () {
@@ -1042,17 +1043,6 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         });
         $("#fork_options").prop("hidden", !forkEngine);
         sync_option_controls();
-        const select = $("#recover_morgue").empty();
-        for (const file of data.morgues || []) {
-            const kind = file.endsWith(".cs") ? "Exact snapshot" : "Rebuild from text";
-            select.append(new Option(kind + " — " + file, file));
-        }
-        const newest = select.val();
-        if (newest && newest.endsWith(".txt")) {
-            const snapshot = newest.slice(0, -4) + ".cs";
-            if (data.morgues.includes(snapshot)) select.val(snapshot);
-        }
-        $("#morgue_picker").prop("hidden", !select.children().length);
         show_dialog("#rc_edit");
         $(forkEngine ? "#rc_title" : "#rc_file_contents").focus();
     }
@@ -1428,6 +1418,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     function watching_started(data)
     {
         watching = true;
+        $("#game .switch-character").prop("hidden", true);
         watching_username = data.username;
         playing = false;
     }
@@ -1443,6 +1434,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             history.replaceState(null, "", current_hash);
         }
         playing = true;
+        $("#game .switch-character").prop("hidden", false);
         watching = false;
     }
 
@@ -1481,10 +1473,9 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             const saved = play[1].match(/^(.+)\/slot\/(\d+)$/);
             send_message("play", {
                 game_id: saved ? saved[1] : play[1],
-                slot: saved ? Number(saved[2]) : undefined, morgue: pendingMorgue,
+                slot: saved ? Number(saved[2]) : undefined,
                 resume_setup: saved && history.state?.reconnect === location.hash ? true : undefined
             });
-            pendingMorgue = undefined;
         }
         else
         {
@@ -1492,24 +1483,23 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         }
     }
 
+    function select_games(resume)
+    {
+        resumeSelected = resume;
+        $("#new_game_button").attr("aria-pressed", String(!resume));
+        $("#resume_game_button").attr("aria-pressed", String(resume));
+        $("#new_games").prop("hidden", resume);
+        $("#resume_games").prop("hidden", !resume);
+        if (resume) {
+            $("#resume_games").text("Loading characters…");
+            send_message("get_characters");
+        }
+    }
+
     function set_game_links(data)
     {
         $("#play_now").html(data.content);
-        const editions = document.getElementById("new_game_editions");
-        const choices = document.getElementById("new_game_choices");
-        choices.replaceChildren();
-        if (editions)
-            choices.append(editions.content);
-        $("#new_game_button").click(function () {
-            show_dialog("#new_game");
-            $("#new_game_choices button").first().focus();
-        });
-        $("#play_now .edit_rc_link").click(function (ev) {
-            // $(this).data("game_id") will return a number for values like
-            // "0.24", so explicitly coerce to string.
-            var id = $(this).data("game_id").toString();
-            edit_rc(id);
-        });
+        select_games(resumeSelected);
     }
 
     function set_html(data)
@@ -1571,6 +1561,13 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         stop_music();
         $("#game").html(data.content);
         install_music();
+        $('<button type="button" class="switch-character">Save &amp; switch</button>')
+            .prop("hidden", !playing).prependTo("#stats").on("click", function () {
+                this.disabled = true;
+                this.textContent = "Saving…";
+                resumeSelected = true;
+                send_message("go_lobby", { wait_for_save: true });
+            });
         if (data.content.indexOf("game_loading") === -1)
         {
             // old version, uninhibit can happen too early
@@ -1768,10 +1765,15 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             $('<button type="button" class="dialog-close" aria-label="Close">×</button>')
                 .appendTo(header).on("click", () => dismiss.click());
         });
-        $("#new_game_choices").on("click", "a", hide_dialog)
+        $("#play_now")
+            .on("click", "#new_game_button", () => select_games(false))
+            .on("click", "#resume_game_button", () => select_games(true))
+            .on("click", ".edit_rc_link", function () { edit_rc(this.dataset.game_id); })
             .on("click", "[data-start-new]", function () {
-                hide_dialog();
                 send_message("play", { game_id: this.dataset.startNew, slot: "new" });
+            })
+            .on("click", "[data-morgue]", function () {
+                send_message("play", { game_id: this.dataset.game, morgue: this.dataset.morgue });
             });
 
         $("#login_form").bind("submit", login);
@@ -1819,14 +1821,6 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             const other = lines.slice(start + 1).filter(line => !line.startsWith(key + " = "));
             rc.val([...lines.slice(0, start + 1), ...other, key + " = " + this.checked, ""].join("\n"));
         });
-        $("#recover_play").click(function () {
-            const morgue = $("#recover_morgue").val();
-            if (!morgue) return;
-            send_rc();
-            pendingMorgue = morgue;
-            location.hash = "#play-" + editing_rc;
-        });
-
         $("#force_terminate_no").click(force_terminate_no);
         $("#force_terminate_yes").click(force_terminate_yes);
 

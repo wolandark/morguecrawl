@@ -1,113 +1,35 @@
-{% import re %}
-{% set modes = {
-    "dcss": ("@", "Development version"),
-    "seeded": ("?", "Play a specific dungeon seed"),
-    "descent": (">", "An alternative game mode"),
-    "tut": ("!", "Learn the basics of Crawl"),
-    "sprint": ("#", "Short, handcrafted dungeons"),
-    "bcrawl": ("&", "Alternative Crawl variant"),
-} %}
-{% set saves = {} %}
-{% set editors = {} %}
-{% set names = {} %}
-{% set saved_rcs = set() %}
-{% for id, game in games.items() %}
-    {% set name = game["name"] %}
-    {% set names[id] = name[5:6].upper() + name[6:] if name.startswith("Play ") else name %}
-    {% set rc = game["rcfile_path"] %}
-    {% set editors.setdefault(rc, id) %}
-    {% set status = (save_info or {}).get(id) %}
-    {% if status and not disabled(status) and status != "[playing]" %}
-        {% set saves[id] = status.strip("[]") %}
-        {% set saved_rcs.add(rc) %}
-    {% end %}
-{% end %}
-<section class="lobby-games" aria-labelledby="lobby-games-title">
-  <div class="game-menu-heading">
-    <h2 id="lobby-games-title">Choose a game</h2>
-    {% set editions = {"dcss": "Dungeon Crawl Stone Soup", "bcrawl": "Improved bcrawl"} %}
-    {% set choices = [(id, editions[g["recovery_engine"]]) for id, g in games.items() if g.get("recovery_engine") in editions] %}
-    {% if choices %}
-      <button type="button" id="new_game_button" aria-haspopup="dialog" aria-controls="new_game">New game</button>
-      <template id="new_game_editions">
-        {% for id, title in choices %}
-          {% set status = (save_info or {}).get(id) %}
-          <section class="edition-choice">
-            <header><strong>{{ title }}</strong>
-              <button type="button" data-start-new="{{ id }}" aria-label="Start new {{ title }} character">Start new</button>
-            </header>
-            {% if status and not disabled(status) %}
-              <div><span>{{ saves.get(id, "Original character") }}</span>
-                <a href="#play-{{ id }}">{{ "Rejoin" if status == "[playing]" else "Continue" }}</a>
-              </div>
-            {% end %}
-            {% for number in slots.get(id, []) %}
-              <div><span>Character {{ number }}</span>
-                <a href="#play-{{ id }}/slot/{{ number }}" aria-label="Continue {{ title }} character {{ number }}">Continue</a>
-              </div>
-            {% end %}
-          </section>
-        {% end %}
-      </template>
-    {% end %}
-  </div>
-  <ul class="game-menu">
-  {% for id, game in games.items() %}
-    {% set mode = id.split("-")[0] %}
-    {% set icon, description = modes.get(mode, ("@", "")) %}
-    {% set status = (save_info or {}).get(id) %}
-    {% set rc = game["rcfile_path"] %}
-    {% if game.get("separator") %}
-      <li class="game-separator">{% raw game["separator"] %}</li>
-    {% end %}
-    <li class="game-row{{ ' has-save' if id in saves else '' }}">
-      <span class="mode-icon" data-mode="{{ mode }}" aria-hidden="true">{{ icon }}</span>
-      <div class="game-name">{{ names[id] }}
-        {% if description %}<div class="game-description">{{ description }}</div>{% end %}
-      </div>
-      {% if editors[rc] == id and rc not in saved_rcs %}
-        <button type="button" class="edit_rc_link" data-game_id="{{ id }}" aria-label="Options for {{ names[id] }}">Options</button>
-      {% end %}
-      {% if id in saves %}
-        <span class="game-status">Saved game</span>
-      {% elif disabled(status) %}
-        <span class="game-status">Slot full</span>
-      {% else %}
-        <a class="game-action" href="#play-{{ id }}" aria-label="{{ 'Rejoin' if status else 'Play' }} {{ names[id] }}">{{ "Rejoin" if status else "Play" }}</a>
-      {% end %}
-    </li>
-  {% end %}
-  </ul>
-</section>
-{% if saves %}
-<aside class="saved-characters" aria-labelledby="lobby-saves-title">
-  <h2 id="lobby-saves-title">{{ "Saved character" if len(saves) == 1 else "Saved characters" }}</h2>
-  {% for id, summary in saves.items() %}
-    {% set character = re.fullmatch(r"(.+?), a level (\d+) (.+?)(?: of (.+?))?( \(WIZ\))?", summary) %}
-    <article class="saved-character">
-      <div class="character-portrait">
-        {% if character and character[3].startswith("Minotaur ") %}
-          <img src="/static/lobby-minotaur.svg" width="44" height="48" alt="">
-        {% else %}
-          <span class="character-marker" aria-hidden="true">@</span>
-        {% end %}
-        <div>
-          <div class="character-name">{{ character[1] if character else summary }}</div>
-          {% if character %}<div class="character-class">{{ character[3] }}{{ character[5] or "" }}</div>{% end %}
+{% set editions = {"dcss": "Dungeon Crawl Stone Soup", "bcrawl": "Improved bcrawl"} %}
+<div class="lobby-games">
+  <nav class="character-nav" aria-label="Characters">
+    <button id="new_game_button" type="button" aria-controls="new_games" aria-pressed="true">New game</button>
+    <button id="resume_game_button" type="button" aria-controls="resume_games" aria-pressed="false">Resume game</button>
+  </nav>
+  <section id="new_games" aria-label="New game">
+    {% set editors = set() %}
+    {% for edition in (True, False) %}
+      {% if not edition and any(g.get("recovery_engine") not in editions for g in games.values()) %}<h2>Other game modes</h2>{% end %}
+      {% for id, game in games.items() %}
+        {% set engine = game.get("recovery_engine") %}
+        {% if (engine in editions) != edition %}{% continue %}{% end %}
+        {% set status = (save_info or {}).get(id) %}
+        {% set name = editions.get(engine, game["name"]) %}
+        <div class="game-row">
+          <span class="mode-icon" data-mode="{{ id.split('-')[0] }}" aria-hidden="true">{{ {"bcrawl":"&","seeded":"?","descent":">","tut":"!","sprint":"#"}.get(id.split("-")[0], "@") }}</span>
+          <span class="game-name">{{ name }}</span>
+          {% if game["rcfile_path"] not in editors %}
+            {% set _ = editors.add(game["rcfile_path"]) %}
+            <button type="button" class="edit_rc_link" data-game_id="{{ id }}" aria-label="Settings for {{ name }}">Settings</button>
+          {% end %}
+          {% if edition %}
+            <button class="game-action" type="button" data-start-new="{{ id }}" aria-label="Start {{ name }}">Start</button>
+          {% elif status %}
+            <span class="game-status">{{ "Slot full" if status == "[slot full]" else "In Resume game" }}</span>
+          {% else %}
+            <a class="game-action" href="#play-{{ id }}">Start</a>
+          {% end %}
         </div>
-      </div>
-      <dl class="character-stats">
-        {% if character %}
-          <div><dt>Level</dt><dd>{{ character[2] }}</dd></div>
-          <div><dt>God</dt><dd>{{ character[4] or "None" }}</dd></div>
-        {% end %}
-        <div><dt>Version</dt><dd>{{ names[id] }}</dd></div>
-      </dl>
-      <div class="character-actions">
-        <a class="continue-game" href="#play-{{ id }}" aria-label="Continue {{ names[id] }}">Continue</a>
-        <button type="button" class="edit_rc_link" data-game_id="{{ editors[games[id]['rcfile_path']] }}" aria-label="Options for {{ names[id] }}">Options</button>
-      </div>
-    </article>
-  {% end %}
-</aside>
-{% end %}
+      {% end %}
+    {% end %}
+  </section>
+  <section id="resume_games" aria-label="Resume game" aria-live="polite" hidden></section>
+</div>

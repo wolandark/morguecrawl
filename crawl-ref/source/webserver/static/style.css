@@ -72,35 +72,23 @@ body {
     font: normal clamp(21px, 4.6vw, 32px) Georgia, serif;
 }
 
-#banner img, .character-portrait img { flex: none; image-rendering: pixelated; }
-#play_now { display: flex; flex-wrap: wrap; gap: 28px; }
-.lobby-games { flex: 1; min-width: 270px; }
-.saved-characters { flex: 0 1 205px; min-width: 185px; }
-
+#banner img { flex: none; image-rendering: pixelated; }
+.character-nav { display: flex; gap: 20px; border-bottom: 1px solid #444; }
+.character-nav button {
+    background: transparent; color: #aaa; border: 0; border-bottom: 2px solid transparent;
+    padding: 8px 2px; font: 16px Georgia, serif; cursor: pointer;
+}
+.character-nav button[aria-pressed="true"] { color: #e6decb; border-color: #bac89a; }
 #play_now h2, #lobby_body > span {
-    display: block;
-    margin: 0;
-    padding: 0 9px 10px;
-    border-bottom: 1px solid #444;
-    color: #aaa;
-    font: normal 12px Arial, sans-serif;
+    display: block; margin: 20px 0 0; padding: 0 0 8px; border-bottom: 1px solid #444;
+    color: #ccc; font: normal 15px Georgia, serif;
 }
-
-#play_now .saved-characters h2 { padding-left: 0; }
-.game-menu-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #444; padding: 0 9px 9px; }
-#play_now .game-menu-heading h2 { padding: 0; border: 0; }
-#new_game_button { cursor: pointer; }
-#new_game .edition-choice { padding: 12px 0; border-top: 1px solid #3c3c3c; }
-#new_game .edition-choice header, #new_game .edition-choice > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-#new_game .edition-choice > div { margin-top: 10px; color: #aaa; font-size: 12px; }
-#new_game .edition-choice strong { font-weight: normal; }
-#lobby #new_game .edition-choice a { color: #a6bf8b; }
-.game-menu { margin: 0; padding: 0; list-style: none; }
+#resume_games p { font-size: 13px; color: #aaa; }
+.recover-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.character-row { flex-wrap: wrap; }
+.character-row .game-name { flex: 1 1 210px; }
+#play_now button.game-action { background: transparent; border: 0; padding: 5px 0; cursor: pointer; }
+.switch-character { float: right; background: #23292b; color: #d7d2c4; border: 1px solid #565850; padding: 4px 8px; cursor: pointer; }
 
 .game-row {
     display: flex;
@@ -149,28 +137,6 @@ body {
 #play_now .game-action:hover { text-decoration: underline; }
 #lobby :is(a, button):focus-visible { outline: 2px solid #a6bf8b; outline-offset: 3px; }
 
-.saved-character { padding: 19px 0; }
-.saved-character + .saved-character { border-top: 1px solid #303030; }
-.character-portrait, .character-actions { display: flex; align-items: center; gap: 12px; }
-.character-marker { flex: 0 0 44px; text-align: center; font: 32px/48px monospace; }
-.character-name { color: #ddd; font-size: 17px; overflow-wrap: anywhere; }
-.character-class { margin-top: 4px; color: #999; font-size: 11px; }
-.character-stats { margin: 19px 0; font-size: 12px; line-height: 2.2; }
-.character-stats div { display: flex; justify-content: space-between; gap: 8px; }
-.character-stats dt { color: #858585; }
-.character-stats dd { margin: 0; text-align: right; }
-.character-actions { gap: 17px; }
-#play_now .continue-game, #new_game_button {
-    border: 1px solid #484848;
-    border-radius: 2px;
-    padding: 6px 16px;
-    color: #ccc;
-    background: #292929;
-    font: 12px Arial, sans-serif;
-    text-decoration: none;
-}
-#play_now .continue-game:hover, #new_game_button:hover { background: #383838; border-color: #666; }
-
 #lobby > footer {
     display: flex;
     align-items: center;
@@ -199,7 +165,6 @@ body {
 #lobby #player_list th { padding-block: 6px; border-bottom: 1px solid #444; }
 
 @media (max-width: 560px) {
-    .saved-characters { flex: 1 1 100%; }
     .lobby-games { min-width: 0; }
     #lobby #login { justify-content: flex-start; text-align: left; }
     #lobby #login_form input.text { max-width: 25vw; }
@@ -458,9 +423,7 @@ body {
     margin: 0;
     accent-color: #a6bf8b;
 }
-#rc_edit #morgue_picker, #fork_options:not([hidden]) + .option-heading { margin-top: 18px; }
-.recovery-controls { display: flex; gap: 8px; }
-#lobby .recovery-controls select { min-width: 0; flex: 1; }
+#fork_options:not([hidden]) + .option-heading { margin-top: 18px; }
 #lobby #rc_file_contents {
     display: block;
     resize: vertical;
@@ -471,8 +434,6 @@ body {
 @media (max-width: 560px) {
     #lobby :is(.floating_dialog, dialog) { top: 12px; max-height: calc(100dvh - 24px); padding: 16px; }
     .option-groups { grid-template-columns: 1fr; gap: 16px; }
-    .recovery-controls { flex-wrap: wrap; }
-    #lobby .recovery-controls select { flex-basis: 100%; }
 }
 
 .text {

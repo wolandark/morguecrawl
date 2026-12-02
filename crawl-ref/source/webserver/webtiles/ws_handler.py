@@ -21,7 +21,7 @@ from tornado.escape import to_unicode
 from tornado.escape import utf8
 from tornado.ioloop import IOLoop
 
-from webtiles import auth, checkoutput, config, userdb, util, load_games
+from webtiles import auth, characters, checkoutput, config, userdb, util, load_games
 
 try:
     from typing import Dict, Set, Tuple, Any, Union, Optional
@@ -296,6 +296,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         self.process = None
         self.game_id = None
         self.received_pong = None
+        self.character_request = None
         self.save_info = dict()
 
         tornado.ioloop.IOLoop.current()
@@ -341,6 +342,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
             "go_lobby": self.go_lobby,
             "go_admin": self.go_admin,
             "get_rc": self.get_rc,
+            "get_characters": self.get_characters,
             "set_rc": self.set_rc,
             "admin_announce": self.admin_announce,
             "admin_pw_reset": self.admin_pw_reset,
@@ -615,8 +617,6 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
 
         if not self.username:
             return
-        def disable_check(s):
-            return s == "[slot full]"
         def send_game_links():
             global sockets
             if not self in sockets:
@@ -629,33 +629,15 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                 # comprehension, but before that we need to manually keep
                 # the order
                 games = collections.OrderedDict()
-                slots = {}
-                save_info = dict(self.save_info)
                 for g in config.games:
                     if self.game_id_allowed(g):
                         games[g] = config.games[g].templated_dict(self.username)
-                        if games[g].get("recovery_engine") in ("dcss", "bcrawl"):
-                            slots[g] = sorted(util.character_slots(self.slot_root(g), self.username), reverse=True)
-                        # The installed bcrawl fork stores its main save here and lacks -save-json.
-                        if games[g].get("recovery_engine") == "bcrawl":
-                            primary = Path(games[g]["rcfile_path"]) / "saves" / (self.username + ".cs")
-                            if primary.is_file() and not save_info.get(g):
-                                save_info[g] = "[%s]" % self.username
                 play_html = to_unicode(self.render_string("game_links.html",
-                                                  games = games,
-                                                  save_info = save_info, slots = slots,
-                                                  disabled = disable_check))
+                                                          games=games, save_info=self.save_info))
                 self.send_message("set_game_links", content = play_html)
             except:
                 self.logger.warning("Error on send_game_links callback",
                                                                 exc_info=True)
-        # if no game links at all have been sent, immediately render the
-        # empty version. This is so that if the server takes a while on
-        # initial connect, the player sees something immediately.
-        if len(self.save_info) == 0:
-            for g in config.games:
-                self.save_info[g] = None
-            send_game_links()
         self.collect_save_info(send_game_links)
 
     def clear_timeouts(self, lobby=None):
@@ -756,6 +738,26 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         # start.
         return "allowed_with_hold" not in game or game["allowed_with_hold"]
 
+    def get_characters(self):
+        if self.username and self.is_in_lobby() and self.character_request != self.username:
+            self.character_request = self.username
+            IOLoop.current().spawn_callback(self.send_characters, self.username)
+
+    async def send_characters(self, username):
+        games = {key: game.templated_dict(username) for key, game in config.games.items()
+                 if self.game_id_allowed(key)}
+        try:
+            saves, morgues = await IOLoop.current().run_in_executor(
+                None, characters.character_lists, username, games, dict(self.save_info))
+            content = to_unicode(self.render_string("resume_games.html", saves=saves, morgues=morgues))
+        except Exception:
+            self.logger.exception("Could not read the character list")
+            content = "Could not load characters. Open Resume game to try again."
+        if self.character_request == username:
+            self.character_request = None
+            if not self.client_closed and self.username == username and self.is_in_lobby():
+                self.send_message("html", id="resume_games", content=content)
+
     def recovery_morgues(self, game_id):
         """Only expose this player’s dumps and death snapshots for this game."""
         if not self.username or game_id not in config.games or not config.games[game_id].get("recovery_engine"):
@@ -790,9 +792,10 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         recovery = None
         if morgue is not None:
             recovery = self.recovery_morgues(game_id).get(morgue) if isinstance(morgue, str) else None
-            if not recovery:
+            if not recovery or slot not in (None, "new"):
                 self.send_message("recovery_error", reason="This morgue is unavailable.")
                 return
+            slot = "new"
 
         self.game_id = game_id
 
@@ -817,8 +820,12 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                         and proc.config_path("inprogress_path") == config.game_param(game_id, "inprogress_path", username=self.username)):
                     self.send_message("play_error", reason="Save and exit the running character before opening another one.")
                     return
+            if recovery and any(p.username == self.username and p.game_params.id == game_id
+                                for p in process_handler.processes.values()):
+                self.send_message("recovery_error", reason="This character is already playing.")
+                return
             if slot is not None:
-                if recovery or config.games[game_id].get("recovery_engine") not in ("dcss", "bcrawl"):
+                if config.games[game_id].get("recovery_engine") not in ("dcss", "bcrawl"):
                     self.send_message("play_error", reason="Character slots are unavailable for this game.")
                     return
                 root = self.slot_root(game_id)
@@ -830,10 +837,6 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                 if character_dir is None:
                     self.send_message("play_error", reason="This saved character is no longer available.")
                     return
-            if recovery and any(p.username == self.username and p.game_params.id == game_id
-                                for p in process_handler.processes.values()):
-                self.send_message("recovery_error", reason="This character is already playing.")
-                return
             self.process = process_handler.CrawlProcessHandler(
                             config.games[game_id], self.username, self.logger)
             self.process.recovery = recovery
@@ -1293,7 +1296,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                                  username, error)
             self.send_message("reset_password_fail", reason = error)
 
-    def go_lobby(self, message=None):
+    def go_lobby(self, message=None, wait_for_save=False):
         if not config.get('dgl_mode'):
             return
 
@@ -1318,6 +1321,10 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
             self.send_message("go_lobby")
             self.send_lobby_html()
             self.send_message("logout", reason=fail_reason)
+            return
+
+        if wait_for_save and self.is_running():
+            # _on_crawl_end refreshes the lobby after the save is closed.
             return
 
         if self.watched_game:
@@ -1345,8 +1352,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         except (OSError, IOError):
             contents = ''
         self.send_message("rcfile_contents", game_id=game_id, contents=contents,
-                          engine=config.games[game_id].get("recovery_engine"),
-                          morgues=sorted(self.recovery_morgues(game_id), reverse=True))
+                          engine=config.games[game_id].get("recovery_engine"))
 
     def set_rc(self, game_id, contents):
         rcfile_path = self.rcfile_path(game_id)

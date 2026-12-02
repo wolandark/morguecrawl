@@ -175,13 +175,6 @@
                 <label><input type="checkbox" data-visual="art"> New sprites and terrain tiles</label>
               </fieldset>
             </div>
-            <div id="morgue_picker" hidden>
-              <label class="option-heading" for="recover_morgue">Morgue recovery</label>
-              <div class="recovery-controls">
-                <select id="recover_morgue"></select>
-                <button type="button" id="recover_play">Recover and play</button>
-              </div>
-            </div>
           </div>
           <label class="option-heading" for="rc_file_contents">RC file</label>
           <textarea class="text" name="rc_file_contents" id="rc_file_contents" rows="7" spellcheck="false"></textarea>
@@ -241,13 +234,6 @@
       </div>
 
       <div id="play_now"></div>
-      <div id="new_game" class="floating_dialog" role="dialog" aria-labelledby="new_game_title" style="display: none;">
-        <h2 id="new_game_title">New game</h2>
-        <p>Start a separate character or continue a saved one.</p>
-        <div id="new_game_choices"></div>
-        <div class="dialog-actions"><button class="hide_dialog" type="button">Cancel</button></div>
-      </div>
-
       <div id="lobby_body">
         <span>
           Games in progress
@@ -305,7 +291,7 @@
           </header>
           <ul>
             <li><strong>More than one character.</strong> Choose New game to start a separate run in DCSS or improved bcrawl. Your other characters stay available in the lobby.</li>
-            <li><strong>A second chance.</strong> In Game options, you can escape death once per life and keep a recoverable save at death. Open Morgue recovery there to resume a lost run.</li>
+            <li><strong>A second chance.</strong> In Game options, you can escape death once per life and keep a recoverable save at death. Choose Resume game → Crawl out of the morgue to restore a snapshot or rebuild from text.</li>
             <li><strong>A different view of the dungeon.</strong> Switch the PixiJS renderer and new tile art on or off separately. PixiJS adds torchlight, combat effects and an autoexplore trail.</li>
             <li><strong>Room for your map.</strong> Zoom the dungeon independently of the text and drag the panel borders to resize the interface.</li>
             <li><strong>Sound and ambience.</strong> Ambience is on by default in the lobby and the Dungeon. Use the Ambience button to mute it, or choose a track in the in-game music player. Toggle sound effects in Game options.</li>
