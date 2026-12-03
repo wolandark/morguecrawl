@@ -9,6 +9,7 @@ games.d/
 
 # Local hosting settings and operator backups.
 .env
+/HA.txt
 /morguecrawl-players*.tar.gz
 
 # Local development instructions
