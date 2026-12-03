@@ -1,0 +1,9 @@
+# VPS hostname: vps-e9f21dc0
+Host morguecrawl-nl
+    HostName 104.194.132.100
+    User root
+    Port 22
+    IdentityFile ~/.ssh/work
+    IdentitiesOnly yes
+    UserKnownHostsFile deployment/nl/known_hosts
+    StrictHostKeyChecking yes

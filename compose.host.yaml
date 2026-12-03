@@ -1,4 +1,1 @@
-services:
-  caddy:
-    volumes:
-      - ./Caddyfile.host:/etc/caddy/Caddyfile:ro
+deployment/london/compose.host.yaml

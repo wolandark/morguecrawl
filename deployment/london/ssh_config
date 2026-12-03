@@ -1,0 +1,7 @@
+# VPS hostname: morguecrawl
+Host morguecrawl-london
+    HostName 153.75.88.127
+    User root
+    Port 22
+    UserKnownHostsFile deployment/london/known_hosts
+    StrictHostKeyChecking yes

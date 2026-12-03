@@ -1,0 +1,10 @@
+# VPS hostname: vps-55b44dab
+# Also assigned: 2602:fa59:2:349e::1
+Host morguecrawl-us
+    HostName 144.172.89.161
+    User root
+    Port 22
+    IdentityFile ~/.ssh/work
+    IdentitiesOnly yes
+    UserKnownHostsFile deployment/us/known_hosts
+    StrictHostKeyChecking yes
