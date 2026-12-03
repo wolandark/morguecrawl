@@ -201,7 +201,7 @@
       </div>
       <nav class="lobby-regions" aria-label="Server location">
         <strong>Server</strong>
-        {% for label, hostname, online in (("London", "morguecrawl.xyz", True), ("United States", "us.morguecrawl.xyz", False), ("Netherlands", "nl.morguecrawl.xyz", False)) %}
+        {% for label, hostname, online in (("London", "morguecrawl.xyz", True), ("United States", "us.morguecrawl.xyz", False), ("Netherlands", "nl.morguecrawl.xyz", True)) %}
           {% if request.host_name == hostname or (hostname == "morguecrawl.xyz" and request.host_name in ("www.morguecrawl.xyz", "153.75.88.127")) %}
             <span aria-current="location">{{ label }}</span>
           {% elif online %}
