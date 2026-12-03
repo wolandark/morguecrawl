@@ -201,13 +201,11 @@
       </div>
       <nav class="lobby-regions" aria-label="Server location">
         <strong>Server</strong>
-        {% for label, hostname, online in (("London", "morguecrawl.xyz", True), ("United States", "us.morguecrawl.xyz", True), ("Netherlands", "nl.morguecrawl.xyz", False)) %}
-          {% if online and (request.host_name == hostname or (hostname == "morguecrawl.xyz" and request.host_name in ("www.morguecrawl.xyz", "153.75.88.127"))) %}
+        {% for label, hostname in (("London", "morguecrawl.xyz"), ("United States", "us.morguecrawl.xyz"), ("Netherlands", "nl.morguecrawl.xyz")) %}
+          {% if request.host_name == hostname or (hostname == "morguecrawl.xyz" and request.host_name in ("www.morguecrawl.xyz", "153.75.88.127")) %}
             <span aria-current="location">{{ label }}</span>
-          {% elif online %}
-            <a href="https://{{ hostname }}/">{{ label }}</a>
           {% else %}
-            <span>{{ label }} <small>(offline)</small></span>
+            <a href="https://{{ hostname }}/">{{ label }}</a>
           {% end %}
         {% end %}
         <small class="region-note">Accounts and characters stay on the server where you create them.</small>
