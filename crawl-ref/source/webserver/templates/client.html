@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="en">
   <head>
-    <title>WebTiles - Dungeon Crawl Stone Soup</title>
+    <title>Morgue Crawl</title>
     <link rel="icon" href="/static/stone_soup_icon-32x32.png" type="image/png">
     {% from os.path import join %}
     {% from tornado.web import StaticFileHandler %}
@@ -297,18 +297,24 @@
 
       <footer id="footer">{% include footer.html %}</footer>
 
-      <dialog id="whats_new" aria-labelledby="news-title">
+      {% from hashlib import sha256 %}
+      {% set news_entries = [
+        ("More than one character.", "Choose New game to start a separate run in DCSS or improved bcrawl. Your other characters stay available in the lobby."),
+        ("A second chance.", "In Game options, you can escape death once per life and keep a recoverable save at death. Choose Resume game → Crawl out of the morgue to restore a snapshot or rebuild from text."),
+        ("A different view of the dungeon.", "Switch the PixiJS renderer and new tile art on or off separately. PixiJS adds torchlight, combat effects and an autoexplore trail."),
+        ("Room for your map.", "Zoom the dungeon independently of the text and drag the panel borders to resize the interface."),
+        ("Sound and ambience.", "Ambience is on by default in the lobby and the Dungeon. Use the Ambience button to mute it, or choose a track in the in-game music player. Toggle sound effects in Game options."),
+      ] %}
+      <dialog id="whats_new" data-version="{{ sha256(json_encode(news_entries).encode()).hexdigest() }}" aria-labelledby="news-title">
         <form method="dialog">
           <header class="dialog-heading">
             <h2 id="news-title">What’s new</h2>
             <button class="dialog-close" aria-label="Close" autofocus>×</button>
           </header>
           <ul>
-            <li><strong>More than one character.</strong> Choose New game to start a separate run in DCSS or improved bcrawl. Your other characters stay available in the lobby.</li>
-            <li><strong>A second chance.</strong> In Game options, you can escape death once per life and keep a recoverable save at death. Choose Resume game → Crawl out of the morgue to restore a snapshot or rebuild from text.</li>
-            <li><strong>A different view of the dungeon.</strong> Switch the PixiJS renderer and new tile art on or off separately. PixiJS adds torchlight, combat effects and an autoexplore trail.</li>
-            <li><strong>Room for your map.</strong> Zoom the dungeon independently of the text and drag the panel borders to resize the interface.</li>
-            <li><strong>Sound and ambience.</strong> Ambience is on by default in the lobby and the Dungeon. Use the Ambience button to mute it, or choose a track in the in-game music player. Toggle sound effects in Game options.</li>
+            {% for title, description in news_entries %}
+            <li><strong>{{ title }}</strong> {{ description }}</li>
+            {% end %}
           </ul>
           <div class="dialog-actions"><button>Back to lobby</button></div>
         </form>

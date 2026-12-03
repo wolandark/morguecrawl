@@ -1116,7 +1116,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
 
     function cleanup()
     {
-        document.title = "WebTiles - Dungeon Crawl Stone Soup";
+        document.title = "Morgue Crawl";
 
         stop_music();
         hide_dialog();
@@ -1128,6 +1128,25 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         key_conversion.reset_keycodes();
 
         watching = false;
+    }
+
+    function showLobbyNews(onlyIfNew)
+    {
+        const news = document.getElementById("whats_new");
+        const key = "morguecrawl_seen_news";
+        const version = news.dataset.version;
+        let seen = $.cookie(key) === version;
+        try { seen = seen || localStorage.getItem(key) === version; }
+        catch (_) { /* Cookies still work when local storage is unavailable. */ }
+        if (!onlyIfNew || !seen)
+            news.showModal();
+
+        try { localStorage.setItem(key, version); }
+        catch (_) { /* Use the cookie on this browser. */ }
+        const options = {path: "/", expires: 400, secure: location.protocol === "https:"};
+        if (location.hostname === "morguecrawl.xyz" || location.hostname.endsWith(".morguecrawl.xyz"))
+            options.domain = "morguecrawl.xyz";
+        $.cookie(key, version, options);
     }
 
     function go_lobby()
@@ -1160,7 +1179,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             show_dialog("#reset_pw");
         }
         else if (showNewsOnArrival && !$(".floating_dialog:visible").length)
-            document.getElementById("whats_new").showModal();
+            showLobbyNews(true);
         showNewsOnArrival = false;
     }
 
@@ -1738,7 +1757,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
 
     $(document).ready(function () {
         bind_document_events();
-        $("#news_button").click(() => document.getElementById("whats_new").showModal());
+        $("#news_button").click(() => showLobbyNews(false));
         ambience.bind(document.querySelector(".lobby-ambience"));
 
         $(window).resize(function (ev) {
