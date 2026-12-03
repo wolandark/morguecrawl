@@ -1,2 +1,5 @@
-<span>Morguecrawl</span>
-<button type="button" id="news_button" aria-haspopup="dialog" aria-controls="whats_new">What’s new</button>
+<span>Morguecrawl · Maintained by <a href="https://github.com/wolandark">wolandark</a></span>
+<nav aria-label="Project links">
+  <a href="https://github.com/wolandark/morguecrawl">Project on GitHub</a>
+  <button type="button" id="news_button" aria-haspopup="dialog" aria-controls="whats_new">What’s new</button>
+</nav>
