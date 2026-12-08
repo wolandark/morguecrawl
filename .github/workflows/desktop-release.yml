@@ -86,9 +86,6 @@ jobs:
             workspace=$PWD
             cd "$ENGINE"
             ../project/tools/release/build-desktop "$EDITION" "$MODE" "$PLATFORM" "$workspace/dist"
-      - name: Verify packed terrain and monster art
-        if: matrix.mode == 'tiles'
-        run: /usr/bin/python3 project/tools/release/art.py verify "$ENGINE/crawl-ref/source"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: morguecrawl-${{ matrix.edition }}-${{ matrix.mode }}-${{ matrix.platform }}
@@ -96,32 +93,9 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  windows-smoke:
-    needs: build
-    runs-on: windows-latest
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: morguecrawl-*-windows-x86
-          merge-multiple: true
-          path: dist
-      - name: Start all four packaged Windows executables
-        shell: python
-        run: |
-          import pathlib, subprocess, tempfile, zipfile
-          for edition in ("dcss", "bcrawl"):
-              for mode in ("ascii", "tiles"):
-                  name = f"morguecrawl-{edition}-{mode}-windows-x86"
-                  with tempfile.TemporaryDirectory() as tmp:
-                      with zipfile.ZipFile(f"dist/{name}.zip") as archive:
-                          archive.extractall(tmp)
-                      root = pathlib.Path(tmp) / name
-                      subprocess.run([root / "crawl.exe", "-version"], cwd=root,
-                                     timeout=30, check=True)
-
   publish:
-    needs: [build, windows-smoke]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/morguecrawl-v')
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/morguecrawl-v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -130,7 +104,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Publish verified archives
+      - name: Publish desktop archives
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}

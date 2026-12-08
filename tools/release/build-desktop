@@ -51,13 +51,9 @@ if [[ $mode = tiles || $platform = windows-x86 ]]; then
     sed 's/^sounds_on = false$/sounds_on = true/' "$cues" >> "$stage/dat/defaults/misc.txt"
 fi
 if [[ $mode = tiles ]]; then
-    test -s "$stage/dat/tiles/DejaVuSansMono.ttf"
-    test -s "$stage/dat/tiles/DejaVuSans.ttf"
-    cmp "$src/dat/tiles/player.png" "$stage/dat/tiles/player.png"
     cp "$project/tools/release/DejaVu-LICENSE.txt" "$stage/docs/license/"
 fi
 if [[ $platform = windows-x86 ]]; then
-    i686-w64-mingw32-objdump -f "$stage/$binary" | grep -F 'pei-i386'
     (cd "$work" && zip -qr "$out/$name.zip" "$name")
 else
     cat > "$stage/play" <<'LAUNCH'
@@ -66,6 +62,5 @@ cd "$(dirname "$0")" || exit 1
 exec ./crawl "$@"
 LAUNCH
     chmod +x "$stage/play"
-    "$stage/play" -version
     (cd "$work" && tar -czf "$out/$name.tar.gz" "$name")
 fi

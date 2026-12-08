@@ -38,7 +38,7 @@ Download improved DCSS or bcrawl from [Morguecrawl releases](https://github.com/
 
 Linux and FreeBSD use system libraries for SQLite and Lua (5.4 for DCSS, 5.1 for bcrawl). ASCII uses ncurses. Tiles also needs OpenGL, SDL2, SDL2_image, SDL2_mixer, FreeType and libpng. The native Tiles packages include Morguecrawl’s replacement art and sound cues. PixiJS and the lobby run in WebTiles.
 
-Maintainers can run **Morguecrawl desktop releases** manually in GitHub Actions to test all twelve packages. Pushing a tag such as `morguecrawl-v1.0.0` runs the same builds and publishes the archives and `SHA256SUMS` after verification.
+Maintainers can run **Morguecrawl desktop releases** manually in GitHub Actions to build all twelve packages. Pushing a tag such as `morguecrawl-v1.0.0` runs the same builds and publishes the archives and `SHA256SUMS` after all twelve builds succeed.
 
 ## Community
 
