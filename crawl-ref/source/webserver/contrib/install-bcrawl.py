@@ -18,7 +18,7 @@ build = source / ".bcrawl-web"
 game = build / "crawl-ref/source"
 state = source / "rcs/bcrawl"
 patches = [Path(__file__).with_name(name).resolve() for name in
-           ("bcrawl-web.patch", "bcrawl-pixi.patch", "bcrawl-visuals.patch", "bcrawl-panes.patch", "bcrawl-save-slots.patch")]
+           ("bcrawl-web.patch", "bcrawl-pixi.patch", "bcrawl-visuals.patch", "bcrawl-panes.patch", "bcrawl-save-slots.patch", "bcrawl-ascii.patch")]
 
 def git(*arguments, cwd=build, check=True):
     return subprocess.run(["git", *arguments], cwd=cwd, check=check,
@@ -44,6 +44,7 @@ if args.checkout:
         dest = game / "contrib" / dep.name
         if dep.is_dir() and (dep / ".git").exists() and (not dest.exists() or not any(dest.iterdir())):
             shutil.copytree(dep, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "*.o", "*.a"))
+shutil.copyfile(source.parent / "settings/morgue-ascii.rc", game.parent / "settings/morgue-ascii.rc")
 shutil.copyfile(source / "dat/defaults/webtiles-sounds.txt", game / "dat/defaults/webtiles-sounds.txt")
 # Use the same renderer and artwork, with bcrawl's own tile IDs and UI protocol.
 shared = source / "webserver/game_data/static"

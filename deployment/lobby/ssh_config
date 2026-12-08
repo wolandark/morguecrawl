@@ -1,0 +1,9 @@
+# VPS hostname: mogue-migrate
+Host morguecrawl-lobby
+    HostName 144.172.119.69
+    User root
+    Port 22
+    IdentityFile ~/.ssh/work
+    IdentitiesOnly yes
+    UserKnownHostsFile deployment/lobby/known_hosts
+    StrictHostKeyChecking yes

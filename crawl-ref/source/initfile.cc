@@ -525,9 +525,19 @@ const vector<GameOption*> game_options::build_options_list()
         new BoolGameOption(SIMPLE_NAME(drop_disables_autopickup), false),
         new MaybeBoolGameOption(SIMPLE_NAME(show_god_gift), maybe_bool::maybe,
             {"unid", "unident", "unidentified"}),
+#ifdef USE_TILE
         new BoolGameOption(SIMPLE_NAME(show_travel_trail), USING_DGL),
+#else
+        new BoolGameOption(SIMPLE_NAME(show_travel_trail), true),
+#endif
         new BoolGameOption(SIMPLE_NAME(use_fake_cursor), USING_UNIX ),
-        new BoolGameOption(SIMPLE_NAME(use_fake_player_cursor), true),
+        new MaybeBoolGameOption(SIMPLE_NAME(use_fake_player_cursor),
+#ifdef USE_TILE
+                                true,
+#else
+                                maybe_bool::maybe,
+#endif
+                                {"none"}),
         new BoolGameOption(SIMPLE_NAME(show_player_species), false),
         new BoolGameOption(SIMPLE_NAME(use_modifier_prefix_keys), true),
         new BoolGameOption(SIMPLE_NAME(prompt_menu),

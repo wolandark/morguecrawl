@@ -11,6 +11,7 @@ RUN echo '0.36-a0-morguecrawl' > util/release_ver && make -j"${BUILD_JOBS}" WEBT
 
 FROM build-deps AS bcrawl
 COPY crawl-ref/source/webserver/contrib/ webserver/contrib/
+COPY crawl-ref/settings/morgue-ascii.rc ../settings/morgue-ascii.rc
 COPY crawl-ref/source/dat/defaults/webtiles-sounds.txt dat/defaults/webtiles-sounds.txt
 RUN mkdir -p webserver/games.d
 ARG BCRAWL_REV=d9800d219b5e0ab840c8065e44f875fa19dd63ff

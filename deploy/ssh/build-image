@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Bundle the tested native console builds with their matching data and ELF runtime.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+mkdir -p "$stage"/{bin,etc,tmp,data}
+bundle_elf() {
+    local binary=$1 target=$2 lib
+    install -D -m755 "$binary" "$stage$target"
+    while read -r lib; do
+        [[ -f "$lib" ]]
+        install -D -m755 "$lib" "$stage$lib"
+    done < <(LC_ALL=C ldd "$binary" | awk '$2 == "=>" {print $3} $1 ~ /^\// {print $1}')
+}
+for edition in dcss bcrawl; do
+    if [[ $edition == dcss ]]; then checkout=${1:?DCSS checkout}; else checkout=${2:?bcrawl checkout}; fi
+    game="$stage/games/$edition"
+    bundle_elf "$checkout/crawl-ref/source/crawl-console" "/games/$edition/source/crawl"
+    cp -a "$checkout/crawl-ref/source/dat" "$game/source/"
+    cp -a "$checkout/crawl-ref/"{docs,settings} "$game/"
+    install -m644 "$checkout/LICENSE" "$game/LICENSE"
+done
+bundle_elf /bin/sh /bin/sh
+bundle_elf "$(command -v mkdir)" /bin/mkdir
+mkdir -p "$stage"/usr/{lib/locale,share}
+cp -a /usr/lib/locale/C.utf8 "$stage/usr/lib/locale/"
+cp -a /usr/share/terminfo "$stage/usr/share/"
+printf 'crawl:x:10001:10001::/data:/bin/sh\n' >"$stage/etc/passwd"
+printf 'crawl:x:10001:\n' >"$stage/etc/group"
+install -m755 "$here/menu" "$stage/menu"
+install -m644 "$here/../../crawl-ref/settings/morgue-ascii.rc" "$stage/console.rc"
+cat >"$stage/Dockerfile" <<'DOCKER'
+FROM scratch
+COPY . /
+ENV LANG=C.UTF-8 HOME=/data PATH=/bin
+WORKDIR /data
+USER 10001:10001
+STOPSIGNAL SIGHUP
+ENTRYPOINT ["/menu"]
+DOCKER
+docker build -q -t morguecrawl-console:local "$stage"
+for edition in dcss bcrawl; do
+    docker run --rm --network none --read-only --workdir "/games/$edition/source" \
+        --entrypoint "/games/$edition/source/crawl" morguecrawl-console:local -version
+done

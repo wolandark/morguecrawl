@@ -1,0 +1,166 @@
+diff --git a/crawl-ref/source/webserver/game_data/static/cell_renderer.js b/crawl-ref/source/webserver/game_data/static/cell_renderer.js
+index 027e9d4..92592c4 100644
+--- a/crawl-ref/source/webserver/game_data/static/cell_renderer.js
++++ b/crawl-ref/source/webserver/game_data/static/cell_renderer.js
+@@ -453,6 +453,8 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+ 
+         render_glyph: function (x, y, map_cell, omit_bg)
+         {
++            const paint = !omit_bg && this.ascii?.paint(map_cell);
++            let glyph = paint?.glyph || map_cell.g;
+             var col = split_term_colour(map_cell.col);
+             if (omit_bg && col.attr == enums.CHATTR.REVERSE)
+                 col.attr = 0;
+@@ -466,10 +468,10 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+ 
+             if (!omit_bg)
+             {
+-                this.ctx.fillStyle = bg_term_colours[col.bg];
++                this.ctx.fillStyle = paint?.paper || bg_term_colours[col.bg];
+                 this.ctx.fillRect(x, y, this.cell_width, this.cell_height);
+             }
+-            this.ctx.fillStyle = fg_term_colours[col.fg];
++            this.ctx.fillStyle = paint?.ink || fg_term_colours[col.fg];
+             this.ctx.font = prefix + this.glyph_mode_font_name();
+             this.ctx.textAlign = "center";
+             this.ctx.textBaseline = "middle";
+@@ -482,7 +484,7 @@ function ($, view_data, main, tileinfo_player, icons, dngn, enums,
+                 this.ctx.rect(x, y, this.cell_width, this.cell_height);
+                 this.ctx.clip();
+ 
+-                this.ctx.fillText(map_cell.g,
++                this.ctx.fillText(glyph,
+                                   x + this.cell_width/2, y + this.cell_height/2);
+             }
+             finally
+diff --git a/crawl-ref/source/webserver/game_data/static/display.js b/crawl-ref/source/webserver/game_data/static/display.js
+index afc2ce3..f054796 100644
+--- a/crawl-ref/source/webserver/game_data/static/display.js
++++ b/crawl-ref/source/webserver/game_data/static/display.js
+@@ -68,6 +68,7 @@ function ($, comm, map_knowledge, view_data, monster_list, minimap,
+ 
+     function clear_map()
+     {
++        if (dungeon_renderer.ascii) dungeon_renderer.ascii.clear();
+         map_knowledge.clear();
+ 
+         dungeon_renderer.clear();
+@@ -124,6 +125,7 @@ function ($, comm, map_knowledge, view_data, monster_list, minimap,
+ 
+     comm.register_handlers({
+         "combat_hit": function(data) {
++            if (dungeon_renderer.ascii?.enhanced) return dungeon_renderer.ascii.hit(data);
+             if (dungeon_renderer.pixi && dungeon_renderer.in_view(data.x, data.y))
+                 dungeon_renderer.pixi.hit(data);
+         },
+diff --git a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+index 4c31585..bb266d3 100644
+--- a/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
++++ b/crawl-ref/source/webserver/game_data/static/dungeon_renderer.js
+@@ -1,5 +1,5 @@
+-define(["require", "visuals", "jquery", "./cell_renderer", "./map_knowledge", "./options", "./tileinfo-dngn", "./util", "./view_data", "./enums"],
+-function (require, visuals, $, cr, map_knowledge, options, dngn, util, view_data, enums) {
++define(["require", "visuals", "ascii_view", "./tileinfo-main", "jquery", "./cell_renderer", "./map_knowledge", "./options", "./tileinfo-dngn", "./util", "./view_data", "./enums"],
++function (require, visuals, createAsciiView, main, $, cr, map_knowledge, options, dngn, util, view_data, enums) {
+     "use strict";
+     var global_anim_counter = 0;
+ 
+@@ -253,6 +253,7 @@ function (require, visuals, $, cr, map_knowledge, options, dngn, util, view_data
+             if (options.get("tile_display_mode") == "glyphs")
+             {
+                 // font size ratio: handled in cell_renderer.js
++                if (this.ascii) this.ascii.layout();
+                 var margin = 2 * ratio;
+                 this.ctx.font = this.glyph_mode_font_name();
+                 var metrics = this.ctx.measureText("@");
+@@ -367,6 +368,13 @@ function (require, visuals, $, cr, map_knowledge, options, dngn, util, view_data
+ 
+         draw_overlay: function(idx, x, y)
+         {
++            if (this.ascii?.enhanced && this.in_view(x, y)) {
++                if (this.ascii.reduced.matches || !map_knowledge.visible(map_knowledge.get(x, y))) return;
++                const glyph = this.ascii.projectile(idx) || "*";
++                this.render_glyph((x - this.view.x) * this.cell_width, (y - this.view.y) * this.cell_height,
++                                  {g: glyph, col: 14});
++                return;
++            }
+             if (this.pixi) return this.pixi.overlay(idx, x, y);
+             if (this.in_view(x, y))
+                 this.draw_main(idx,
+@@ -425,11 +433,15 @@ function (require, visuals, $, cr, map_knowledge, options, dngn, util, view_data
+ 
+         const canvas = $("#dungeon")[0];
+         renderer.init(canvas);
++        if (["morgue", "classic"].includes(visuals.displayMode("bcrawl")))
++            renderer.ascii = createAsciiView(renderer, map_knowledge, enums, options, "bcrawl", visuals, main);
+         stopVisuals = visuals.start("bcrawl", require, renderer, cr.DungeonCellRenderer.prototype, () => window.devicePixelRatio);
+     });
+ 
+     $(document).off("game_cleanup.dungeon_renderer")
+         .on("game_cleanup.dungeon_renderer", function () {
++            if (renderer.ascii) renderer.ascii.dispose();
++            renderer.ascii = null;
+             if (stopVisuals) stopVisuals();
+             stopVisuals = null;
+             if (anim_interval)
+diff --git a/crawl-ref/source/webserver/game_data/static/game.js b/crawl-ref/source/webserver/game_data/static/game.js
+index 4a5333f..19f88c2 100644
+--- a/crawl-ref/source/webserver/game_data/static/game.js
++++ b/crawl-ref/source/webserver/game_data/static/game.js
+@@ -27,7 +27,7 @@ function (createPaneLayout, $, comm, client, dungeon_renderer, display, minimap,
+     }
+     $(document).on("dungeon_refit", refitDungeon);
+     function zoomKey(ev) {
+-        if (dungeon_renderer.pixi || ui_state !== enums.ui.NORMAL || !layout_parameters
++        if (dungeon_renderer.ascii || dungeon_renderer.pixi || ui_state !== enums.ui.NORMAL || !layout_parameters
+             || ev.target.matches?.("input, textarea, [contenteditable=true]")
+             || (ev.code !== "NumpadAdd" && ev.code !== "NumpadSubtract")
+             || !options.get("webtiles_map_zoom")) return;
+@@ -40,7 +40,7 @@ function (createPaneLayout, $, comm, client, dungeon_renderer, display, minimap,
+         document.addEventListener("keydown", zoomKey, true);
+         const canvas = document.querySelector("#dungeon");
+         canvas.addEventListener("wheel", function (ev) {
+-            if (dungeon_renderer.pixi || ev.ctrlKey || ev.metaKey || !options.get("webtiles_map_zoom")) return;
++            if (dungeon_renderer.ascii || dungeon_renderer.pixi || ev.ctrlKey || ev.metaKey || !options.get("webtiles_map_zoom")) return;
+             ev.preventDefault();
+             adjustZoom(ev.deltaY < 0 ? 10 : -10);
+         }, {passive: false});
+diff --git a/crawl-ref/source/webserver/game_data/static/options.js b/crawl-ref/source/webserver/game_data/static/options.js
+index 2675213..8669e2c 100644
+--- a/crawl-ref/source/webserver/game_data/static/options.js
++++ b/crawl-ref/source/webserver/game_data/static/options.js
+@@ -1,13 +1,15 @@
+-define(["jquery", "comm"],
+-function ($, comm) {
++define(["jquery", "comm", "visuals"],
++function ($, comm, visuals) {
+     "use strict";
+ 
+     var options = null;
++    let displayMode;
+     var listeners = $.Callbacks();
+ 
+     function clear_options()
+     {
+         options = null;
++        displayMode = null;
+     }
+ 
+     function get_option(name)
+@@ -24,6 +26,8 @@ function ($, comm) {
+             return null;
+         }
+ 
++        if (name === "tile_display_mode" && displayMode !== "rc")
++            return displayMode === "tiles" ? "tiles" : "glyphs";
+         return options[name];
+     }
+ 
+@@ -33,6 +37,7 @@ function ($, comm) {
+         if (options == null || data["watcher"] == true)
+         {
+             options = data.options;
++            displayMode = visuals.displayMode("bcrawl");
+             listeners.fire();
+         }
+     }

@@ -1770,7 +1770,8 @@ msg_condense_short = true
         If set, short messages on the same channel don't all start a new
         line.
 
-show_travel_trail = false (defaults to true for online servers)
+show_travel_trail = true (defaults to false for offline Tiles)
+        The console marks ordinary floor on your route with dots.
         When set to true, the path taken during autoexplore or travel
         will be highlighted. The console colour and glyph of the travel trail
         can be further configured using the feature option to override the
@@ -3130,11 +3131,10 @@ item_glyph -= <regexp>
         Removing a rule with -= removes all rules using the exact regexp
         provided; do not specify a colour or glyph in that case.
 
-use_fake_player_cursor = true
-        Makes the main view highlight the player without using the
-        terminal cursor. This means it won't flicker when the cursor
-        is turned off to move elsewhere for drawing, and allows
-        turning the cursor off by default. Has no effect in the Tiles build.
+use_fake_player_cursor = none
+        In the console dungeon view, none displays the player as a plain
+        glyph. Set true for a reverse-video highlight or false to place
+        the terminal cursor on the player.
 
 show_player_species = false
         Displays your character as a member of its species. For example, if

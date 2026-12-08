@@ -316,6 +316,7 @@ static void _draw_level_map(int start_x, int start_y, bool travel_mode,
                     cell->glyph  = mons_char(you.symbol);
                 }
 
+#ifdef USE_TILE
                 if (Options.show_travel_trail && travel_trail_index(c) >= 0)
                 {
                     const feature_def& fd = get_feature_def(DNGN_TRAVEL_TRAIL);
@@ -328,6 +329,7 @@ static void _draw_level_map(int start_x, int start_y, bool travel_mode,
 
                     cell->colour |= COLFLAG_REVERSE;
                 }
+#endif
             }
 
             cell++;

@@ -1,0 +1,16 @@
+[
+  {
+    "type": "A",
+    "name": "morguecrawl.xyz",
+    "content": "144.172.119.69",
+    "proxied": true,
+    "ttl": 1
+  },
+  {
+    "type": "A",
+    "name": "www.morguecrawl.xyz",
+    "content": "144.172.119.69",
+    "proxied": true,
+    "ttl": 1
+  }
+]

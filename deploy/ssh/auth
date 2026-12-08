@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run the regional lobby's own password and account checks. Credentials use stdin.
+set -eu
+cd /opt/morguecrawl
+exec /usr/bin/docker compose exec -T -w /opt/morgue/crawl-ref/source/webserver webtiles python3 -c "$(cat /usr/local/libexec/morgue-verify.py)"

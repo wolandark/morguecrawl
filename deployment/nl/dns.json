@@ -5,5 +5,12 @@
     "content": "104.194.132.100",
     "proxied": false,
     "ttl": 1
+  },
+  {
+    "type": "A",
+    "name": "ssh-nl.morguecrawl.xyz",
+    "content": "104.194.132.100",
+    "proxied": false,
+    "ttl": 1
   }
 ]

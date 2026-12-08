@@ -492,7 +492,7 @@ NORETURN static void _launch_game()
     tiles.redraw();
 #endif
 
-    cursor_control ccon(!Options.use_fake_player_cursor);
+    cursor_control ccon(Options.use_fake_player_cursor == false);
     while (true)
         _input();
 }

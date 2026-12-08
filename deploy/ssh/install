@@ -1,0 +1,49 @@
+#!/bin/sh
+# Run as root on a game host after loading morguecrawl-console:local.
+set -eu
+cd "$(dirname "$0")"
+docker image inspect morguecrawl-console:local >/dev/null
+command -v sudo >/dev/null
+gateway=${1:?Pass the compiled SSH gateway binary}
+test -x "$gateway"
+if ! getent passwd morgueterm >/dev/null; then
+    useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin morgueterm
+fi
+test "$(getent passwd morgueterm | cut -d: -f6,7)" = /nonexistent:/usr/sbin/nologin
+install -d -m755 /usr/local/libexec
+install -d -m700 /var/lib/morguecrawl-ssh /srv/crawlplayers
+disk=/var/lib/morguecrawl-ssh/players.ext4
+if [ ! -e "$disk" ]; then
+    umask 077
+    tmp=$(mktemp "$disk.XXXXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    fallocate -l 2G "$tmp"
+    mkfs.ext4 -q -m 1 "$tmp"
+    mv -T "$tmp" "$disk"
+fi
+install -m755 "$gateway" /usr/local/libexec/morgue-game-gateway.new
+mv -f /usr/local/libexec/morgue-game-gateway.new /usr/local/libexec/morgue-game-gateway
+install -m755 auth /usr/local/libexec/morgue-auth
+install -m644 verify.py /usr/local/libexec/morgue-verify.py
+install -m755 session /usr/local/libexec/morgue-session
+install -m644 morguecrawl-game.socket morguecrawl-game@.service srv-crawlplayers.mount /etc/systemd/system/
+echo 'd /run/morguecrawl-console 0700 root root -' >/etc/tmpfiles.d/morguecrawl-console.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/morguecrawl-console.conf
+rule=$(mktemp)
+printf '%s\n' 'morgueterm ALL=(root) NOPASSWD: /usr/local/libexec/morgue-auth "", /usr/local/libexec/morgue-session ^account-[0-9a-f]{64}$' >"$rule"
+visudo -cf "$rule"
+install -m440 "$rule" /etc/sudoers.d/morguecrawl-ssh
+rm "$rule"
+# Retire the old listener while established PTYs finish their games.
+if systemctl is-active --quiet morguecrawl-ssh.service; then
+    install -d /run/systemd/system/morguecrawl-ssh.service.d
+    printf '[Service]\nKillMode=process\n' > /run/systemd/system/morguecrawl-ssh.service.d/drain.conf
+    systemctl daemon-reload
+    systemctl disable --now morguecrawl-ssh.service
+fi
+systemctl daemon-reload
+systemctl enable --now morguecrawl-game.socket
+for old in /usr/local/libexec/morgue-authorize /etc/ssh/morguecrawl.conf /etc/pam.d/morguecrawl-game /etc/systemd/system/morguecrawl-ssh.service; do
+    if [ -f "$old" ]; then rm -- "$old"; fi
+done
+systemctl daemon-reload

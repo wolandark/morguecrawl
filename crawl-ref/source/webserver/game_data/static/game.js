@@ -177,12 +177,12 @@ function (createPaneLayout, $, exports, comm, client, key_conversion, dungeon_re
     });
 
     options.add_listener(function () {
+        glyph_mode_font_init();
         minimap.init_options();
         if (layout_parameters)
             layout(layout_parameters, true);
         display.invalidate(true);
         display.display();
-        glyph_mode_font_init();
         init_custom_text_colours();
     });
 

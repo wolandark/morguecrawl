@@ -5,11 +5,18 @@ define(["jquery"], function ($) {
     const session = new Map();
     function key(engine, option) { return "webtiles." + engine + "." + option; }
 
-    function enabled(engine, option) {
+    function read(engine, option) {
         const id = key(engine, option);
         if (session.has(id)) return session.get(id);
-        try { return localStorage.getItem(id) !== "false"; }
-        catch (_) { return true; }
+        try { return localStorage.getItem(id); }
+        catch (_) { return null; }
+    }
+
+    function enabled(engine, option) { return read(engine, option) !== "false"; }
+
+    function displayMode(engine) {
+        const mode = read(engine, "display");
+        return ["tiles", "classic", "morgue"].includes(mode) ? mode : "rc";
     }
 
     function save(engine, option, value) {
@@ -18,7 +25,7 @@ define(["jquery"], function ($) {
             localStorage.setItem(id, String(value));
             session.delete(id);
         } catch (_) {
-            session.set(id, value);
+            session.set(id, String(value));
         }
     }
 
@@ -44,6 +51,9 @@ define(["jquery"], function ($) {
             redraw();
             $(canvas).triggerHandler("map_zoom");
         }
+
+        const mode = displayMode(engine);
+        if (mode === "classic" || mode === "morgue") return () => {};
 
         if (enabled(engine, "art")) {
             load(["./sprite_overrides"], overrides => {
@@ -77,5 +87,5 @@ define(["jquery"], function ($) {
         };
     }
 
-    return {enabled, save, start};
+    return {enabled, displayMode, fontSize: engine => read(engine, "ascii-font"), save, start};
 });

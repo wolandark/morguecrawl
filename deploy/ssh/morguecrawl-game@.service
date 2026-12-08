@@ -1,0 +1,12 @@
+[Unit]
+Description=Morgue Crawl SSH game connection
+Requires=docker.service srv-crawlplayers.mount
+After=docker.service srv-crawlplayers.mount systemd-tmpfiles-setup.service
+
+[Service]
+User=morgueterm
+LoadCredential=host-key:/etc/ssh/ssh_host_ed25519_key
+ExecStart=/usr/local/libexec/morgue-game-gateway
+StandardInput=socket
+StandardOutput=journal
+TimeoutStopSec=30

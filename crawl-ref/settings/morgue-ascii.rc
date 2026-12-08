@@ -1,0 +1,5 @@
+# The console editions supply the wall and remembered-wall glyphs.
+char_set = default
+# Bright black can be identical to black on 8-colour and themed terminals.
+colour.darkgrey = lightgrey
+show_travel_trail = true

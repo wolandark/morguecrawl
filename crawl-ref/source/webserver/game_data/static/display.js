@@ -67,6 +67,7 @@ function ($, comm, map_knowledge, view_data, monster_list, minimap,
         if (!canvas || !canvas.clientWidth || !dungeon_renderer.in_view(data.x, data.y))
             return;
 
+        if (dungeon_renderer.ascii?.enhanced) return dungeon_renderer.ascii.hit(data);
         if (dungeon_renderer.pixi) {
             dungeon_renderer.pixi.hit(data);
             return;
@@ -107,6 +108,7 @@ function ($, comm, map_knowledge, view_data, monster_list, minimap,
     function clear_map()
     {
         $(".combat-hit").remove();
+        if (dungeon_renderer.ascii) dungeon_renderer.ascii.clear();
         map_knowledge.clear();
 
         dungeon_renderer.clear();

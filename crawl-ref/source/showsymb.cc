@@ -520,6 +520,7 @@ static cglyph_t _get_cell_glyph_with_class(const map_cell& cell,
         return g;
     }
 
+#ifdef USE_TILE
     if (Options.show_travel_trail && travel_trail_index(loc) >= 0)
     {
         const feature_def& fd = get_feature_def(DNGN_TRAVEL_TRAIL);
@@ -531,6 +532,19 @@ static cglyph_t _get_cell_glyph_with_class(const map_cell& cell,
 
         g.col |= COLFLAG_REVERSE;
     }
+#else
+    if (cls == SH_FEATURE && cell.feat() == DNGN_FLOOR
+        && Options.show_travel_trail && travel_trail_index(loc) >= 0)
+    {
+        g.ch = Options.char_set == CSET_ASCII || wcwidth(L'•') != 1 ? ':' : U'•';
+        g.col = (g.col & COLFLAG_MASK) | (cell.visible() ? BROWN : DARKGREY);
+        const feature_def& fd = get_feature_def(DNGN_TRAVEL_TRAIL);
+        if (fd.symbol())
+            g.ch = fd.symbol();
+        if (fd.colour() != COLOUR_UNDEF)
+            g.col = fd.colour();
+    }
+#endif
 
     if (cell.flags & MAP_BFB_CORPSE)
         g.col |= COLFLAG_UNUSUAL_MASK;
@@ -540,6 +554,14 @@ static cglyph_t _get_cell_glyph_with_class(const map_cell& cell,
         const feature_def &fdef = get_feature_def(show);
         g.ch = !cell.seen() || cell.flags & MAP_EMPHASIZE ? fdef.magic_symbol()
                                                           : fdef.symbol();
+#ifndef USE_TILE
+        if (cls == SH_FEATURE && cell.seen() && !cell.visible()
+            && (fdef.dchar == DCHAR_WALL || fdef.dchar == DCHAR_PERMAWALL)
+            && (g.ch == U'█' || g.ch == U'▓'))
+        {
+            g.ch = dchar_glyph(DCHAR_WALL_MAGIC);
+        }
+#endif
     }
 
     if (g.col)

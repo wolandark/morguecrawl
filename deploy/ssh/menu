@@ -1,0 +1,50 @@
+#!/bin/sh
+set -eu
+umask 077
+cd /data
+mkdir -p dcss bcrawl
+label() {
+    for save in "$1"/*.cs; do
+        if [ -f "$save" ]; then
+            name=${save##*/}
+            printf 'Resume %s' "${name%.cs}"
+            return
+        fi
+    done
+    printf 'New game'
+}
+printf '\nMorgue Crawl\n\n  1  Dungeon Crawl Stone Soup  (%s)\n  2  Improved bcrawl           (%s)\n  q  Quit\n\n' "$(label dcss)" "$(label bcrawl)"
+while :; do
+    printf 'Choose a game: '
+    IFS= read -r choice || exit 0
+    case "$choice" in
+        1) edition=dcss; break ;;
+        2) edition=bcrawl; break ;;
+        q|Q) exit 0 ;;
+    esac
+done
+dir=/data/$edition
+name=
+for save in "$dir"/*.cs; do
+    if [ -f "$save" ]; then name=${save##*/}; name=${name%.cs}; break; fi
+done
+while [ -z "$name" ]; do
+    printf 'Character name (1-20 letters or digits): '
+    IFS= read -r name || exit 0
+    case "$name" in ''|*[!a-zA-Z0-9]*) name= ;; esac
+    if [ "${#name}" -gt 20 ]; then name=; fi
+done
+charset=default
+case ${TERM:-} in ''|dumb) TERM=vt100; export TERM ;; esac
+first=${TERM%"${TERM#?}"}
+case "$TERM" in
+    vt[0-9]*|ansi|linux) charset=ascii ;;
+esac
+if [ -z "$first" ] || [ ! -f "/usr/share/terminfo/$first/$TERM" ]; then
+    TERM=xterm
+    export TERM
+    charset=ascii
+fi
+cd "/games/$edition/source"
+exec ./crawl -name "$name" -rc /console.rc -morgue "$dir" -macro "$dir" \
+    -extra-opt-last "char_set = $charset" -extra-opt-last "save_dir = $dir" -extra-opt-last "shared_dir = $dir"

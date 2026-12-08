@@ -1,13 +1,15 @@
-define(["jquery", "comm"],
-function ($, comm) {
+define(["jquery", "comm", "visuals"],
+function ($, comm, visuals) {
     "use strict";
 
     var options = null;
+    let displayMode;
     var listeners = $.Callbacks();
 
     function clear_options()
     {
         options = null;
+        displayMode = null;
     }
 
     function get_option(name)
@@ -24,6 +26,8 @@ function ($, comm) {
             return null;
         }
 
+        if (name === "tile_display_mode" && displayMode !== "rc")
+            return displayMode === "tiles" ? "tiles" : "glyphs";
         return options[name];
     }
 
@@ -31,6 +35,7 @@ function ($, comm) {
     function handle_options_message(data)
     {
         options = data.options;
+        displayMode = visuals.displayMode("dcss");
         listeners.fire();
     }
 

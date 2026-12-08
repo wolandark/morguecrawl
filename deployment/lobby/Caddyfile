@@ -1,0 +1,51 @@
+{
+	default_sni 144.172.119.69
+}
+
+(lobby) {
+	map {host} {game_host} {
+		144.172.119.69 153.75.88.127
+		default {host}
+	}
+	root * /srv/morguecrawl/current
+	encode gzip
+
+	@home {
+		method GET HEAD
+		path /
+		not query ResetToken=*
+	}
+	handle @home {
+		header Cache-Control "no-cache"
+		header X-Morguecrawl-Lobby "144.172.119.69"
+		rewrite * /{host}.html
+		file_server
+	}
+	handle /static/* {
+		file_server
+	}
+	handle {
+		reverse_proxy https://153.75.88.127 {
+			header_up Host {game_host}
+		}
+	}
+}
+
+144.172.119.69 {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
+	import lobby
+}
+
+morguecrawl.xyz, www.morguecrawl.xyz {
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+	import lobby
+}

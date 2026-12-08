@@ -1,16 +1,16 @@
 [
   {
     "type": "A",
-    "name": "morguecrawl.xyz",
+    "name": "lon.morguecrawl.xyz",
     "content": "153.75.88.127",
     "proxied": true,
     "ttl": 1
   },
   {
     "type": "A",
-    "name": "www.morguecrawl.xyz",
+    "name": "ssh-lon.morguecrawl.xyz",
     "content": "153.75.88.127",
-    "proxied": true,
+    "proxied": false,
     "ttl": 1
   }
 ]

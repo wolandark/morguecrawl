@@ -1038,6 +1038,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             return;
         $("#rc_file_contents").val(data.contents);
         forkEngine = data.engine;
+        $("#map_display").val(visuals.displayMode(forkEngine)).trigger("change");
         $("#fork_options [data-visual]").each(function () {
             this.checked = visuals.enabled(forkEngine, this.dataset.visual);
         });
@@ -1050,6 +1051,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     function send_rc()
     {
         if (forkEngine) {
+            visuals.save(forkEngine, "display", $("#map_display").val());
             $("#fork_options [data-visual]").each(function () {
                 visuals.save(forkEngine, this.dataset.visual, this.checked);
             });
@@ -1824,6 +1826,10 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             $("#reset_pw_form").bind("submit", reset_password);
         }
 
+        $("#map_display").on("change", function () {
+            const glyphs = this.value === "classic" || this.value === "morgue";
+            $("#fork_options [data-visual]").prop("disabled", glyphs);
+        });
         $("#rc_edit_form").bind("submit", send_rc);
         $("#rc_file_contents").on("input", sync_option_controls);
         $("#fork_options [data-rc]").on("change", function () {

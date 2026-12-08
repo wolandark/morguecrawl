@@ -1,6 +1,6 @@
-define(["require", "visuals", "jquery", "comm", "./cell_renderer", "./map_knowledge", "./options",
+define(["require", "visuals", "ascii_view", "./tileinfo-main", "jquery", "comm", "./cell_renderer", "./map_knowledge", "./options",
     "./tileinfo-dngn", "./util", "./view_data", "./enums", "./mouse_control"],
-function (require, visuals, $, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
+function (require, visuals, createAsciiView, main, $, comm, cr, map_knowledge, options, dngn, util, view_data, enums,
     mouse_control) {
     "use strict";
     var global_anim_counter = 0;
@@ -293,6 +293,7 @@ function (require, visuals, $, comm, cr, map_knowledge, options, dngn, util, vie
             if (options.get("tile_display_mode") == "glyphs")
             {
                 // TODO: this should rescale to ensure los, similar to tiles
+                if (this.ascii) this.ascii.layout();
                 this.glyph_mode_update_font_metrics();
                 this.set_cell_size(this.glyph_mode_font_width,
                                     this.glyph_mode_line_height);
@@ -455,11 +456,15 @@ function (require, visuals, $, comm, cr, map_knowledge, options, dngn, util, vie
 
         const canvas = $("#dungeon")[0];
         renderer.init(canvas);
+        if (["morgue", "classic"].includes(visuals.displayMode("dcss")))
+            renderer.ascii = createAsciiView(renderer, map_knowledge, enums, options, "dcss", visuals, main);
         stopVisuals = visuals.start("dcss", require, renderer, cr.DungeonCellRenderer.prototype);
     });
 
     $(document).off("game_cleanup.dungeon_renderer")
         .on("game_cleanup.dungeon_renderer", function () {
+            if (renderer.ascii) renderer.ascii.dispose();
+            renderer.ascii = null;
             if (stopVisuals) stopVisuals();
             stopVisuals = null;
             if (anim_interval)

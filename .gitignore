@@ -34,3 +34,7 @@ copilot-instructions.md
 **/.github/agents/**/*.md
 **/.github/skills/**/*.md
 **/.github/prompts/**/*.md
+
+# Local player data.
+/morgue/
+/saves/

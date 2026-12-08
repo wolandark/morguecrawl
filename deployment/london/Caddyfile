@@ -2,6 +2,12 @@
 	default_sni 153.75.88.127
 }
 
+(game) {
+	reverse_proxy webtiles:8080 {
+		stream_close_delay 5m
+	}
+}
+
 153.75.88.127 {
 	tls {
 		issuer acme {
@@ -9,15 +15,26 @@
 			profile shortlived
 		}
 	}
-	reverse_proxy webtiles:8080
+	import game
 }
 
-morguecrawl.xyz, www.morguecrawl.xyz {
+lon.morguecrawl.xyz {
 	tls {
 		issuer acme {
 			# Cloudflare forwards the HTTP challenge to the origin.
 			disable_tlsalpn_challenge
 		}
 	}
-	reverse_proxy webtiles:8080
+	import game
+}
+
+# The lobby authenticates London's IP certificate and retains the browser's Host.
+https:// {
+	@lobby host morguecrawl.xyz www.morguecrawl.xyz
+	handle @lobby {
+		import game
+	}
+	handle {
+		respond 421
+	}
 }

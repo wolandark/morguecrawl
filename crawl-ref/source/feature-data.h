@@ -12,6 +12,12 @@
 #define COLOUR_IS(colour) COLOURS(colour, DARKGREY)
 // And for when colour and unseen_colour are equal:
 #define COLOUR_AND_MAP(colour) COLOURS(colour, colour)
+#ifdef USE_TILE
+#define PLAIN_TERRAIN_COLOUR(colour) COLOUR_IS(colour)
+#else
+#define PLAIN_TERRAIN_COLOUR(colour) COLOUR_AND_MAP(LIGHTGREY)
+#endif
+
 static feature_def feat_defs[] =
 {
 
@@ -128,7 +134,7 @@ static feature_def feat_defs[] =
 {
     DNGN_ROCK_WALL, "rock wall", "rock_wall",
     DCHAR_WALL, DCHAR_WALL_MAGIC,
-    COLOUR_IS(ETC_ROCK),
+    PLAIN_TERRAIN_COLOUR(ETC_ROCK),
     FFT_OPAQUE | FFT_WALL | FFT_SOLID, MF_WALL,
 },
 
@@ -142,14 +148,14 @@ static feature_def feat_defs[] =
 {
     DNGN_STONE_WALL, "stone wall", "stone_wall",
     DCHAR_WALL, DCHAR_WALL_MAGIC,
-    COLOUR_IS(LIGHTGREY),
+    PLAIN_TERRAIN_COLOUR(LIGHTGREY),
     FFT_OPAQUE | FFT_WALL | FFT_SOLID, MF_WALL,
 },
 
 {
     DNGN_PERMAROCK_WALL, "unnaturally hard rock wall", "permarock_wall",
     DCHAR_PERMAWALL, DCHAR_WALL_MAGIC,
-    COLOUR_IS(ETC_ROCK),
+    PLAIN_TERRAIN_COLOUR(ETC_ROCK),
     FFT_OPAQUE | FFT_WALL | FFT_SOLID, MF_WALL,
 },
 
@@ -318,7 +324,7 @@ static feature_def feat_defs[] =
 {
     DNGN_FLOOR, "floor", "floor",
     DCHAR_FLOOR, DCHAR_FLOOR_MAGIC,
-    COLOUR_IS(ETC_FLOOR),
+    PLAIN_TERRAIN_COLOUR(ETC_FLOOR),
     FFT_NONE, MF_FLOOR,
 },
 

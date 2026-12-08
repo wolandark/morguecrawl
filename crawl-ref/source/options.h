@@ -813,7 +813,7 @@ public:
 
     bool        use_fake_cursor;    // Draw a fake cursor instead of relying
                                     // on the term's own cursor.
-    bool        use_fake_player_cursor;
+    maybe_bool  use_fake_player_cursor; // Third state leaves the player glyph plain.
 
     bool        show_player_species;
 

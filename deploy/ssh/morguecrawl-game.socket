@@ -1,0 +1,11 @@
+[Unit]
+Description=Morgue Crawl regional SSH game port
+
+[Socket]
+ListenStream=2222
+Accept=yes
+MaxConnections=40
+MaxConnectionsPerSource=8
+
+[Install]
+WantedBy=sockets.target

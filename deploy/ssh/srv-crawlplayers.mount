@@ -1,0 +1,9 @@
+[Unit]
+Description=Bounded storage for Morgue Crawl SSH saves
+RequiresMountsFor=/var/lib/morguecrawl-ssh
+
+[Mount]
+What=/var/lib/morguecrawl-ssh/players.ext4
+Where=/srv/crawlplayers
+Type=ext4
+Options=loop,nodev,nosuid,noexec

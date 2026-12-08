@@ -541,6 +541,12 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
         render_glyph: function (x, y, map_cell, omit_bg, square, scale)
         {
             // `map_cell` can be anything as long as it provides `col` and `g`
+            const paint = !omit_bg && this.ascii?.paint(map_cell);
+            let glyph = paint?.glyph || map_cell.g;
+            if (!omit_bg && this.ascii?.enhanced && map_cell.t?.ov?.length) {
+                const overlay = map_cell.t.ov[map_cell.t.ov.length - 1];
+                glyph = this.ascii.projectile(overlay) || glyph;
+            }
             var col = split_term_colour(map_cell.col);
             if (omit_bg && col.attr == enums.CHATTR.REVERSE)
                 col.attr = 0;
@@ -561,10 +567,10 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
 
             if (!omit_bg)
             {
-                this.ctx.fillStyle = bg_term_colours[col.bg];
+                this.ctx.fillStyle = paint?.paper || bg_term_colours[col.bg];
                 this.ctx.fillRect(x, y, w, h);
             }
-            this.ctx.fillStyle = fg_term_colours[col.fg];
+            this.ctx.fillStyle = paint?.ink || fg_term_colours[col.fg];
             this.ctx.font = prefix + this.glyph_mode_font_name(scale, true);
 
             this.ctx.save();
@@ -579,13 +585,13 @@ function ($, view_data, gui, main, tileinfo_player, icons, dngn, enums,
                 {
                     this.ctx.textAlign = "center";
                     this.ctx.textBaseline = "middle";
-                    this.ctx.fillText(map_cell.g,
+                    this.ctx.fillText(glyph,
                                         Math.floor(x + w/2),
                                         Math.floor(y + h/2));
                 }
                 else
                 {
-                    this.ctx.fillText(map_cell.g, x,
+                    this.ctx.fillText(glyph, x,
                         y + this.glyph_mode_baseline * window.devicePixelRatio);
                 }
             }

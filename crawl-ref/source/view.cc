@@ -406,7 +406,7 @@ static void _draw_player(screen_cell_t *cell,
             cell->colour = CYAN;
     }
 #ifndef USE_TILE_LOCAL
-    if (Options.use_fake_player_cursor)
+    if (Options.use_fake_player_cursor == true)
 #endif
         cell->colour |= COLFLAG_REVERSE;
 

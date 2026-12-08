@@ -13,8 +13,12 @@ static const char32_t dchar_table[NUM_CSET][NUM_DCHAR_TYPES] =
     // It must be limited to stuff present both in CP437 and WGL4.
     {
         // wall .. altar
-         '#', U'\x2593', //▓
-            '*',  '.',  ',', '\'',  '+',  '^',  '>',  '<', '#',  '_',
+#ifdef USE_TILE
+         '#', U'\x2593', '*',
+#else
+         U'█', U'▓', U'░',
+#endif
+            '.',  ',', '\'',  '+',  '^',  '>',  '<', '#',  '_',
         // arch .. invis_exposed
          U'\x2229', //∩
             U'\x2320', //⌠
