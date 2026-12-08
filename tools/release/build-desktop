@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Run in a clean engine checkout prepared by desktop-release.yml.
+set -euo pipefail
+edition=${1:?edition} mode=${2:?mode} platform=${3:?platform}
+project=$(cd "$(dirname "$0")/../.." && pwd)
+engine=$(pwd)
+src=$engine/crawl-ref/source
+out=${4:?absolute artifact directory}
+[[ $out = /* && $edition =~ ^(dcss|bcrawl)$ && $mode =~ ^(ascii|tiles)$ ]]
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+name=morguecrawl-$edition-$mode-$platform
+stage=$work/$name
+mkdir -p "$stage" "$out"
+maker="make"
+binary=crawl
+stripper="strip"
+flags=(NO_AUTO_OPT=y "DESTDIR=$stage" "SAVEDIR=~/.morguecrawl/$edition")
+case "$platform" in
+    linux-x86_64) ;;
+    windows-x86)
+        flags+=(CROSSHOST=i686-w64-mingw32 SOUND=y)
+        binary=crawl.exe
+        stripper=i686-w64-mingw32-strip ;;
+    freebsd14-amd64)
+        maker=gmake
+        flags+=(FORCE_CC=cc FORCE_CXX=c++ HOSTCXX=c++ YACC=bison)
+        ;;
+    *) exit 2 ;;
+esac
+if [[ $mode = tiles ]]; then
+    flags+=(TILES=y SOUND=y COPY_FONTS=y)
+fi
+"$maker" -C "$src" -j"${BUILD_JOBS:-2}" "${flags[@]}" "$binary" docs
+"$maker" -C "$src" "${flags[@]}" install-data
+install -m755 "$src/$binary" "$stage/$binary"
+"$stripper" "$stage/$binary"
+cp "$engine/LICENSE" "$stage/"
+if [[ $mode = ascii ]]; then
+    cat "$project/crawl-ref/settings/morgue-ascii.rc" >> "$stage/dat/defaults/misc.txt"
+fi
+if [[ $mode = tiles || $platform = windows-x86 ]]; then
+    foley="$project/crawl-ref/source/webserver/static/bcrawl-sounds"
+    cues="$project/crawl-ref/source/dat/defaults/webtiles-sounds.txt"
+    mkdir "$stage/sounds"
+    cp "$foley"/{CREDITS,LICENSE}.txt "$stage/sounds/"
+    sed -nE 's/.*:([[:alnum:]_]+\.wav)$/\1/p' "$cues" | sort -u | while read -r wav; do
+        cp "$foley/$wav" "$stage/sounds/"
+    done
+    printf '\nsound_file_path = sounds/\n' >> "$stage/dat/defaults/misc.txt"
+    sed 's/^sounds_on = false$/sounds_on = true/' "$cues" >> "$stage/dat/defaults/misc.txt"
+fi
+if [[ $mode = tiles ]]; then
+    test -s "$stage/dat/tiles/DejaVuSansMono.ttf"
+    test -s "$stage/dat/tiles/DejaVuSans.ttf"
+    cmp "$src/dat/tiles/player.png" "$stage/dat/tiles/player.png"
+    cp "$project/tools/release/DejaVu-LICENSE.txt" "$stage/docs/license/"
+fi
+if [[ $platform = windows-x86 ]]; then
+    i686-w64-mingw32-objdump -f "$stage/$binary" | grep -F 'pei-i386'
+    (cd "$work" && zip -qr "$out/$name.zip" "$name")
+else
+    cat > "$stage/play" <<'LAUNCH'
+#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+exec ./crawl "$@"
+LAUNCH
+    chmod +x "$stage/play"
+    "$stage/play" -version
+    (cd "$work" && tar -czf "$out/$name.tar.gz" "$name")
+fi

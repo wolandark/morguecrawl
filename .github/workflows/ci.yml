@@ -1,11 +1,9 @@
 name: Build
 
 on:
-  push: {}
+  push:
+    tags-ignore: ['morguecrawl-v*']
   pull_request: {}
-  release:
-    types:
-      - created
 
 permissions: {}
 jobs:

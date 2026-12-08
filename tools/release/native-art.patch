@@ -1,0 +1,38 @@
+diff --git a/crawl-ref/source/rltiles/tool/tile_list_processor.cc b/crawl-ref/source/rltiles/tool/tile_list_processor.cc
+index 29eed7d4f0..da75d51903 100644
+--- a/crawl-ref/source/rltiles/tool/tile_list_processor.cc
++++ b/crawl-ref/source/rltiles/tool/tile_list_processor.cc
+@@ -1164,6 +1164,33 @@ bool tile_list_processor::write_data(bool image, bool code)
+     string ctg_max = m_prefix;
+     ctg_max += "_PART_MAX";
+ 
++#ifdef USE_TILE
++    // Load replacements before packing so the bounds and the pixels agree.
++    string base;
++    unsigned int variant = 0;
++    for (tile *entry : m_page.m_tiles)
++    {
++        string name;
++        if (entry->enumcount())
++        {
++            base = entry->enumname(0);
++            name = entry->parts_ctg().empty() ? base : entry->parts_ctg() + "_" + base;
++            variant = 0;
++        }
++        else if (!base.empty())
++            name = base + "_" + to_string(++variant);
++        else
++            continue;
++
++        const string path = "morgue-art/" + name + ".png";
++        if (ifstream(path.c_str()).good() && !entry->load(path))
++        {
++            fprintf(stderr, "Cannot load %s\n", path.c_str());
++            return false;
++        }
++    }
++#endif
++
+     // Write image page.
+     {
+         if (!m_page.place_images())

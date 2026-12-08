@@ -1,0 +1,287 @@
+diff --git a/crawl-ref/docs/options_guide.txt b/crawl-ref/docs/options_guide.txt
+index eb742c1..c5094b6 100644
+--- a/crawl-ref/docs/options_guide.txt
++++ b/crawl-ref/docs/options_guide.txt
+@@ -1534,7 +1534,8 @@ msg_condense_short = true
+         If set, short messages on the same channel don't all start a new
+         line.
+ 
+-show_travel_trail = false (defaults to true for online servers)
++show_travel_trail = true (defaults to false for offline Tiles)
++        The console marks ordinary floor on your route with dots.
+         When set to true, the path taken during autoexplore or travel
+         will be highlighted. If a travel trail is currently being displayed,
+         the Clear Map command (Ctrl-C) clears the trail instead of the map
+@@ -2612,11 +2613,10 @@ item_glyph -= <regexp>
+         Removing a rule with -= removes all rules using the exact regexp
+         provided; do not specify a colour or glyph in that case.
+ 
+-use_fake_player_cursor = true
+-        Makes the main view highlight the player without using the
+-        terminal cursor. This means it won't flicker when the cursor
+-        is turned off to move elsewhere for drawing, and allows
+-        turning the cursor off by default. Has no effect in the Tiles build.
++use_fake_player_cursor = none
++        In the console dungeon view, none displays the player as a plain
++        glyph. Set true for a reverse-video highlight or false to place
++        the terminal cursor on the player.
+ 
+ show_player_species = false
+         Displays your character as a member of its species. For example, if
+diff --git a/crawl-ref/source/feature-data.h b/crawl-ref/source/feature-data.h
+index 05ce496..2e86200 100644
+--- a/crawl-ref/source/feature-data.h
++++ b/crawl-ref/source/feature-data.h
+@@ -8,6 +8,12 @@
+ #define COLOUR_IS(colour) COLOURS(colour, DARKGREY)
+ // And for when colour and unseen_colour are equal:
+ #define COLOUR_AND_MAP(colour) COLOURS(colour, colour)
++#ifdef USE_TILE
++#define PLAIN_TERRAIN_COLOUR(colour) COLOUR_IS(colour)
++#else
++#define PLAIN_TERRAIN_COLOUR(colour) COLOUR_AND_MAP(LIGHTGREY)
++#endif
++
+ static feature_def feat_defs[] =
+ {
+ 
+@@ -95,7 +101,7 @@ static feature_def feat_defs[] =
+ {
+     DNGN_ROCK_WALL, "rock wall", "rock_wall",
+     DCHAR_WALL, DCHAR_WALL_MAGIC,
+-    COLOUR_IS(ETC_ROCK),
++    PLAIN_TERRAIN_COLOUR(ETC_ROCK),
+     FFT_OPAQUE | FFT_WALL | FFT_SOLID, MF_WALL,
+ },
+ 
+@@ -109,14 +115,14 @@ static feature_def feat_defs[] =
+ {
+     DNGN_STONE_WALL, "stone wall", "stone_wall",
+     DCHAR_WALL, DCHAR_WALL_MAGIC,
+-    COLOUR_IS(LIGHTGREY),
++    PLAIN_TERRAIN_COLOUR(LIGHTGREY),
+     FFT_OPAQUE | FFT_WALL | FFT_SOLID, MF_WALL,
+ },
+ 
+ {
+     DNGN_PERMAROCK_WALL, "unnaturally hard rock wall", "permarock_wall",
+     DCHAR_PERMAWALL, DCHAR_WALL_MAGIC,
+-    COLOUR_IS(ETC_ROCK),
++    PLAIN_TERRAIN_COLOUR(ETC_ROCK),
+     FFT_OPAQUE | FFT_WALL | FFT_SOLID, MF_WALL,
+ },
+ 
+@@ -214,7 +220,7 @@ static feature_def feat_defs[] =
+ {
+     DNGN_FLOOR, "floor", "floor",
+     DCHAR_FLOOR, DCHAR_FLOOR_MAGIC,
+-    COLOUR_IS(ETC_FLOOR),
++    PLAIN_TERRAIN_COLOUR(ETC_FLOOR),
+     FFT_NONE, MF_FLOOR,
+ },
+ 
+diff --git a/crawl-ref/source/initfile.cc b/crawl-ref/source/initfile.cc
+index 4d0fd5d..866de65 100644
+--- a/crawl-ref/source/initfile.cc
++++ b/crawl-ref/source/initfile.cc
+@@ -168,9 +168,12 @@ const vector<GameOption*> game_options::build_options_list()
+         new BoolGameOption(SIMPLE_NAME(best_effort_brighten_background), false),
+ #ifdef TARGET_OS_MACOSX
+         new BoolGameOption(SIMPLE_NAME(best_effort_brighten_foreground), false),
+-        new BoolGameOption(SIMPLE_NAME(allow_extended_colours), true),
+ #else
+         new BoolGameOption(SIMPLE_NAME(best_effort_brighten_foreground), true),
++#endif
++#if defined(TARGET_OS_MACOSX) || !defined(USE_TILE)
++        new BoolGameOption(SIMPLE_NAME(allow_extended_colours), true),
++#else
+         new BoolGameOption(SIMPLE_NAME(allow_extended_colours), false),
+ #endif
+         new BoolGameOption(SIMPLE_NAME(regex_search), false),
+@@ -202,9 +205,12 @@ const vector<GameOption*> game_options::build_options_list()
+ #endif
+         new BoolGameOption(SIMPLE_NAME(small_more), false),
+         new BoolGameOption(SIMPLE_NAME(pickup_thrown), true),
++#ifdef USE_TILE
+         new BoolGameOption(SIMPLE_NAME(show_travel_trail), USING_DGL),
++#else
++        new BoolGameOption(SIMPLE_NAME(show_travel_trail), true),
++#endif
+         new BoolGameOption(SIMPLE_NAME(use_fake_cursor), USING_UNIX ),
+-        new BoolGameOption(SIMPLE_NAME(use_fake_player_cursor), true),
+         new BoolGameOption(SIMPLE_NAME(show_player_species), false),
+         new BoolGameOption(SIMPLE_NAME(use_modifier_prefix_keys), true),
+         new BoolGameOption(SIMPLE_NAME(ability_menu), true),
+@@ -1067,6 +1073,11 @@ void game_options::reset_options()
+ 
+     assign_item_slot       = SS_FORWARD;
+     show_god_gift          = MB_MAYBE;
++#ifdef USE_TILE
++    use_fake_player_cursor = MB_TRUE;
++#else
++    use_fake_player_cursor = MB_MAYBE;
++#endif
+ 
+     explore_stop           = (ES_GLOWING_ITEM | ES_STAIR | ES_PORTAL | ES_BRANCH
+                               | ES_SHOP | ES_ALTAR | ES_RUNED_DOOR
+@@ -2873,6 +2884,14 @@ void game_options::read_option_line(const string &str, bool runscript)
+     else if (key == "restart_after_game")
+         restart_after_game = read_maybe_bool(field);
+ #endif
++    else if (key == "use_fake_player_cursor")
++    {
++        const maybe_bool value = read_maybe_bool(field);
++        if (value != MB_MAYBE || field == "none")
++            use_fake_player_cursor = value;
++        else
++            report_error("Bad player cursor setting: %s (use none, true or false)", field.c_str());
++    }
+     else if (key == "show_god_gift")
+     {
+         if (field == "yes")
+diff --git a/crawl-ref/source/main.cc b/crawl-ref/source/main.cc
+index d03b794..070c448 100644
+--- a/crawl-ref/source/main.cc
++++ b/crawl-ref/source/main.cc
+@@ -454,7 +454,7 @@ NORETURN static void _launch_game()
+ 
+     run_uncancels();
+ 
+-    cursor_control ccon(!Options.use_fake_player_cursor);
++    cursor_control ccon(Options.use_fake_player_cursor == MB_FALSE);
+     while (true)
+         _input();
+ }
+diff --git a/crawl-ref/source/options.h b/crawl-ref/source/options.h
+index 3b8bb23..0bdf06a 100644
+--- a/crawl-ref/source/options.h
++++ b/crawl-ref/source/options.h
+@@ -445,7 +445,7 @@ public:
+ 
+     bool        use_fake_cursor;    // Draw a fake cursor instead of relying
+                                     // on the term's own cursor.
+-    bool        use_fake_player_cursor;
++    maybe_bool  use_fake_player_cursor; // Third state leaves the player glyph plain.
+ 
+     bool        show_player_species;
+ 
+diff --git a/crawl-ref/source/showsymb.cc b/crawl-ref/source/showsymb.cc
+index 40d5088..081d86e 100644
+--- a/crawl-ref/source/showsymb.cc
++++ b/crawl-ref/source/showsymb.cc
+@@ -21,6 +21,7 @@
+ #include "stringutil.h"
+ #include "terrain.h"
+ #include "travel.h"
++#include "unicode.h"
+ #include "viewchar.h"
+ #include "mon-tentacle.h"
+ #include "tilepick.h"
+@@ -55,9 +56,11 @@ static unsigned short _cell_feat_show_colour(const map_cell& cell,
+ 
+         if (colour)
+         {
++#ifdef USE_TILE
+             // Show trails even out of LOS.
+             if (Options.show_travel_trail && travel_trail_index(loc) >= 0)
+                 colour |= COLFLAG_REVERSE;
++#endif
+             return colour;
+         }
+     }
+@@ -141,8 +144,10 @@ static unsigned short _cell_feat_show_colour(const map_cell& cell,
+ #endif
+     }
+ 
++#ifdef USE_TILE
+     if (Options.show_travel_trail && travel_trail_index(loc) >= 0)
+         colour |= COLFLAG_REVERSE;
++#endif
+ 
+     return colour;
+ }
+@@ -537,11 +542,28 @@ static cglyph_t _get_cell_glyph_with_class(const map_cell& cell,
+         return g;
+     }
+ 
++#ifndef USE_TILE
++    if (cls == SH_FEATURE && cell.feat() == DNGN_FLOOR
++        && Options.show_travel_trail && travel_trail_index(loc) >= 0)
++    {
++        g.ch = Options.char_set == CSET_ASCII || wcwidth(L'•') != 1 ? ':' : U'•';
++        g.col = (g.col & COLFLAG_MASK) | (cell.visible() ? BROWN : DARKGREY);
++    }
++#endif
++
+     if (!g.ch)
+     {
+         const feature_def &fdef = get_feature_def(show);
+         g.ch = !cell.seen() || cell.flags & MAP_EMPHASIZE ? fdef.magic_symbol()
+                                                           : fdef.symbol();
++#ifndef USE_TILE
++        if (cls == SH_FEATURE && cell.seen() && !cell.visible()
++            && (fdef.dchar == DCHAR_WALL || fdef.dchar == DCHAR_PERMAWALL)
++            && (g.ch == U'█' || g.ch == U'▓'))
++        {
++            g.ch = dchar_glyph(DCHAR_WALL_MAGIC);
++        }
++#endif
+     }
+ 
+     if (g.col)
+diff --git a/crawl-ref/source/view.cc b/crawl-ref/source/view.cc
+index d7d3b87..d7fe083 100644
+--- a/crawl-ref/source/view.cc
++++ b/crawl-ref/source/view.cc
+@@ -1290,7 +1290,7 @@ static void _draw_player(screen_cell_t *cell,
+         else
+             cell->colour = CYAN;
+     }
+-    if (Options.use_fake_player_cursor)
++    if (Options.use_fake_player_cursor == MB_TRUE)
+         cell->colour |= COLFLAG_REVERSE;
+ 
+     cell->colour = real_colour(cell->colour);
+diff --git a/crawl-ref/source/viewchar.cc b/crawl-ref/source/viewchar.cc
+index faef4c2..4a93b16 100644
+--- a/crawl-ref/source/viewchar.cc
++++ b/crawl-ref/source/viewchar.cc
+@@ -12,8 +12,12 @@ static const char32_t dchar_table[NUM_CSET][NUM_DCHAR_TYPES] =
+     // It must be limited to stuff present both in CP437 and WGL4.
+     {
+         // wall .. altar
+-         '#', U'\x2593', //▓
+-            '*',  '.',  ',', '\'',  '+',  '^',  '>',  '<', '#',  '_',
++#ifdef USE_TILE
++         '#', U'\x2593', '*',
++#else
++         U'█', U'▓', U'░',
++#endif
++            '.',  ',', '\'',  '+',  '^',  '>',  '<', '#',  '_',
+         // arch .. invis_exposed
+          U'\x2229', //∩
+             U'\x2320', //⌠
+diff --git a/crawl-ref/source/viewmap.cc b/crawl-ref/source/viewmap.cc
+index 1f116f2..a1ea675 100644
+--- a/crawl-ref/source/viewmap.cc
++++ b/crawl-ref/source/viewmap.cc
+@@ -362,13 +362,19 @@ static void _draw_level_map(int start_x, int start_y, bool travel_mode,
+                 char32_t bc   = cell->glyph;
+                 uint8_t ch = is_waypoint(c);
+                 if (ch && (bc == _get_sightmap_char(DNGN_FLOOR)
++#ifndef USE_TILE
++                           || ((bc == U'•' || bc == ':') && show == SH_FEATURE
++                               && env.map_knowledge(c).feat() == DNGN_FLOOR)
++#endif
+                            || bc == _get_magicmap_char(DNGN_FLOOR)))
+                 {
+                     cell->glyph = ch;
+                 }
+ 
++#ifdef USE_TILE
+                 if (Options.show_travel_trail && travel_trail_index(c) >= 0)
+                     cell->colour |= COLFLAG_REVERSE;
++#endif
+             }
+ 
+             cell++;

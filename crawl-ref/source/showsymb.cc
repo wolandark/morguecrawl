@@ -22,6 +22,7 @@
 #include "tag-version.h"
 #include "terrain.h"
 #include "travel.h"
+#include "unicode.h"
 #include "viewchar.h"
 #include "mon-tentacle.h"
 #include "tilepick.h"

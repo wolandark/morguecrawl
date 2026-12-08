@@ -1,4 +1,4 @@
-[![Build Status](https://github.com/crawl/crawl/workflows/Build/badge.svg)](https://github.com/crawl/crawl/actions/)
+[![Desktop builds](https://github.com/wolandark/morguecrawl/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/wolandark/morguecrawl/actions/workflows/desktop-release.yml)
 
 # Dungeon Crawl Stone Soup
 
@@ -34,7 +34,11 @@ You can play Crawl online, competing with other players or watching them. Click 
 
 #### Offline Play
 
-Both classical ASCII and tiles (GUI) versions of Crawl are available to [download for Linux, Windows and OS X](https://crawl.develz.org/download.htm).
+Download improved DCSS or bcrawl from [Morguecrawl releases](https://github.com/wolandark/morguecrawl/releases). Each edition has an ASCII and a native SDL Tiles archive for Linux x86-64, FreeBSD 14 amd64 and Windows x86 (also runs on x64). Extract the archive and run `./play` on Unix or `crawl.exe` on Windows. ASCII and Tiles share saves within each edition. The two editions use separate save directories.
+
+Linux and FreeBSD use system libraries for SQLite and Lua (5.4 for DCSS, 5.1 for bcrawl). ASCII uses ncurses. Tiles also needs OpenGL, SDL2, SDL2_image, SDL2_mixer, FreeType and libpng. The native Tiles packages include Morguecrawl’s replacement art and sound cues. PixiJS and the lobby run in WebTiles.
+
+Maintainers can run **Morguecrawl desktop releases** manually in GitHub Actions to test all twelve packages. Pushing a tag such as `morguecrawl-v1.0.0` runs the same builds and publishes the archives and `SHA256SUMS` after verification.
 
 ## Community
 
