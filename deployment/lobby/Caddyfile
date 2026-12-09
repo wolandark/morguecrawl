@@ -25,7 +25,12 @@
 		file_server
 	}
 	handle {
-		reverse_proxy https://153.75.88.127 {
+		reverse_proxy https://{args[0]} {
+			transport http {
+				tls_server_name {args[1]}
+				dial_timeout 4s
+			}
+			stream_close_delay 5m
 			header_up Host {game_host}
 		}
 	}
@@ -38,14 +43,42 @@
 			profile shortlived
 		}
 	}
-	import lobby
+	import lobby 10.243.84.2 lon.morguecrawl.xyz
 }
 
-morguecrawl.xyz, www.morguecrawl.xyz {
+morguecrawl.xyz, www.morguecrawl.xyz, lon.morguecrawl.xyz {
 	tls {
 		issuer acme {
 			disable_tlsalpn_challenge
 		}
 	}
-	import lobby
+	import lobby 10.243.84.2 lon.morguecrawl.xyz
+}
+
+nl.morguecrawl.xyz {
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+	import lobby 10.243.84.3 nl.morguecrawl.xyz
+}
+
+# Regional origins renew their own certificates through the HTTP challenge.
+http://lon.morguecrawl.xyz {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy 10.243.84.2:80
+	}
+	handle {
+		redir https://lon.morguecrawl.xyz{uri} 308
+	}
+}
+
+http://nl.morguecrawl.xyz {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy 10.243.84.3:80
+	}
+	handle {
+		redir https://nl.morguecrawl.xyz{uri} 308
+	}
 }

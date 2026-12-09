@@ -172,6 +172,15 @@ body {
 #whats_new strong { color: #dedbd4; }
 
 #play_now, #lobby_body { padding-bottom: 20px; }
+#connection-help:not([hidden]) {
+    position: fixed; inset: 0; z-index: 10000; overflow: auto;
+    background: #181818; color: #cecece; font: 15px/1.5 Arial, sans-serif;
+}
+#connection-help > div { max-width: 800px; margin: 8vh auto; padding: 0 22px; }
+#connection-help h1 { font: normal 32px Georgia, serif; color: #dedbd4; }
+#connection-help nav { display: grid; justify-items: start; gap: 12px; }
+#connection-help a { color: #bbd29f; }
+
 .lobby-ssh { padding-bottom: 20px; }
 .lobby-ssh p { color: #aaa; line-height: 1.5; }
 #lobby .lobby-play-links :is(a, button) {

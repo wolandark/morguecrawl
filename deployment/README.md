@@ -2,18 +2,20 @@
 
 Run these commands from the repository root. On each VPS deployment files live under `/opt/morguecrawl`.
 
-| Profile | Public lobby | Origin IPv4 | Cloudflare DNS |
+| Profile | Public lobby | VPS IPv4 | Browser DNS |
 | --- | --- | --- | --- |
 | [Lobby](lobby/) | `morguecrawl.xyz`, `www.morguecrawl.xyz` | `144.172.119.69` | Proxied |
-| [London](london/) | `lon.morguecrawl.xyz` | `153.75.88.127` | Proxied |
+| [London](london/) | `lon.morguecrawl.xyz` | `153.75.88.127` | Proxied to lobby |
 | [US](us/) | `us.morguecrawl.xyz` | `144.172.89.161` | Proxied |
-| [Netherlands](nl/) | `nl.morguecrawl.xyz` | `104.194.132.100` | DNS only |
+| [Netherlands](nl/) | `nl.morguecrawl.xyz` | `104.194.132.100` | Proxied to lobby |
 
-Each game-region directory contains the Compose environment, effective Caddyfile, Cloudflare A records, SSH client configuration and the VPS's public ED25519 host key. The DNS files use Cloudflare's API fields. A TTL of `1` means Auto. The zone uses Full TLS for proxied records. In the Netherlands the browser validates Caddy's certificate directly. The Netherlands IP has intermittently presented a different SSH key and HTTPS certificate. The SSH profile pins the key of `vps-e9f21dc0`.
+Each game-region directory contains the Compose environment, effective Caddyfile, Cloudflare A records, SSH client configuration and the VPS's public ED25519 host key. The DNS files use Cloudflare's API fields. A TTL of `1` means Auto. The zone uses Full TLS for proxied records. The regional SSH records point directly to the VPS addresses.
 
 ## Lobby frontend
 
-The lobby host serves the WebTiles page and its static assets. It forwards WebSockets, game assets, morgues and password reset requests to London over HTTPS. Existing London accounts and characters work on the lobby. The US and Netherlands links open their own game servers. The old apex and www hostnames retain their browser sessions on the new host. Both the lobby and London also serve HTTPS on their listed IPs.
+The lobby host serves the anonymous page and static assets for the apex, www, London and Netherlands hostnames. Caddy forwards game traffic over WireGuard and verifies the regional HTTPS certificate. The apex and www use London's accounts and saves. The Netherlands hostname uses the Netherlands backend. US connects directly to its own region. Visitors can open the US lobby or download a desktop build while their region reconnects.
+
+The lobby listens on UDP 51820. London and the Netherlands initiate connections to it and route only the peer tunnel addresses. Each of the three hosts has a `deployment/<profile>/morgue-wg.conf` and its own private key at `/etc/wireguard/morgue-peer.key`. On a new host install `wireguard-tools`, generate a private key with mode 0600, and put the matching public key in the other peer's profile. Install the profile as `/etc/wireguard/morgue-wg.conf` and run `systemctl enable --now wg-quick@morgue-wg`. Restore the tunnels before enabling the lobby proxy.
 
 The lobby uses the Debian Caddy service and the backports version for public IP certificates. Run these commands on a new Debian 13 lobby host with the deployment profile in place.
 
@@ -27,7 +29,7 @@ systemctl reload caddy
 
 From the operator checkout, run `deployment/lobby/publish.sh` after a London frontend release. This publishes the anonymous HTML and matching assets together under `/srv/morguecrawl/current`. Caddy manages its certificate storage under `/var/lib/caddy`.
 
-Before moving the two proxied A records to `144.172.119.69`, verify the new origin with `curl --resolve morguecrawl.xyz:443:144.172.119.69 https://morguecrawl.xyz/` and repeat for www. After the switch, a GET to each public homepage should include the response header `X-Morguecrawl-Lobby: 144.172.119.69`. For a DNS rollback, first add the apex and www to the London hostname block in its Caddyfile, reload Caddy and check both certificates against the London IP. Then point both records back to London. The London IP stays available throughout.
+To check a rollout, verify HTTPS on each public hostname and open its WebSocket. The lobby, London and Netherlands homepages carry the `X-Morguecrawl-Lobby` header. On the lobby VPS, `wg show morgue-wg latest-handshakes` reports peer handshakes. Check origin HTTPS with `curl --resolve lon.morguecrawl.xyz:443:10.243.84.2 https://lon.morguecrawl.xyz/` and repeat for `nl.morguecrawl.xyz` at `10.243.84.3`.
 
 ## Use a game-region profile
 

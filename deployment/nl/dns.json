@@ -2,8 +2,8 @@
   {
     "type": "A",
     "name": "nl.morguecrawl.xyz",
-    "content": "104.194.132.100",
-    "proxied": false,
+    "content": "144.172.119.69",
+    "proxied": true,
     "ttl": 1
   },
   {

@@ -1895,6 +1895,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
 
             socket.onopen = function ()
             {
+                $("#connection-help").prop("hidden", true);
                 window.onhashchange = hash_changed;
 
                 current_hash = null;
@@ -1947,11 +1948,13 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
                 showing_close_message = true;
                 if (ev.code === 1008 || ev.code >= 4000 || (ev.code === 1000 && ev.reason))
                 {
+                    $("#connection-help").prop("hidden", true);
                     $("#crt").text(ev.reason || "The server declined this connection.");
                     return;
                 }
 
-                $("#crt").attr("role", "status").text("Connection lost. Reconnecting…");
+                $("#connection-title").text("Reconnecting to " + $("#current-region").text() + "…");
+                $("#connection-help").prop("hidden", false);
                 let delay = 1000;
                 function retry()
                 {

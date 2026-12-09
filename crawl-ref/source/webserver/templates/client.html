@@ -349,6 +349,20 @@
       </dialog>
     </div>
 
+    <section id="connection-help" aria-labelledby="connection-title">
+      <div>
+        <h1>Morgue Crawl</h1>
+        <p id="connection-title" role="status">Connecting to {{ current_region }}…</p>
+        <nav aria-label="Other ways to play">
+          {% if current_region != "United States" %}
+            <a href="https://us.morguecrawl.xyz/">Play on the United States server</a>
+          {% end %}
+          <a href="https://github.com/wolandark/morguecrawl/releases/latest">Download the desktop game</a>
+        </nav>
+        <p>Accounts and characters stay in their original region.</p>
+      </div>
+    </section>
+
     <div id="game" tabindex="-1">
       <div id="crt" style="display: none;"></div>
     </div>

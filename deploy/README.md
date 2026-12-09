@@ -22,7 +22,7 @@ MORGUE_DOMAIN=crawl.example.org
 
 Run `docker compose up -d` and open your domain over HTTPS. Caddy obtains and renews a certificate, redirects HTTP, and proxies the WebSocket. This configuration publishes only 80 and 443. Caddy keeps certificate state in its own named volume. If a reverse proxy already occupies those ports, use the IP configuration bound to loopback and proxy to that port with WebSocket upgrades and the original Host header.
 
-The [production server profiles](../deployment/README.md) contain the settings for London, the US and the Netherlands. London serves the apex, `www` and its IP through an extra Compose override. Keep port 80 reachable for certificate renewal.
+The [production server profiles](../deployment/README.md) contain the settings for London, the US and the Netherlands. The lobby VPS serves the apex, `www`, London and Netherlands browser entry points. London and Netherlands keep their own accounts and saves. Keep port 80 reachable for certificate renewal.
 
 ## Data and upgrades
 

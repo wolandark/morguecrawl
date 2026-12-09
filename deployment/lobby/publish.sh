@@ -11,7 +11,7 @@ trap 'rm -rf "$stage"' EXIT
 "${lon[@]}" 'cd /opt/morguecrawl && docker compose exec -T webtiles tar -C webserver -czf - static' > "$stage/static.tgz"
 tar -xzf "$stage/static.tgz" -C "$stage"
 rm "$stage/static.tgz"
-for host in morguecrawl.xyz www.morguecrawl.xyz 144.172.119.69; do
+for host in morguecrawl.xyz www.morguecrawl.xyz 144.172.119.69 lon.morguecrawl.xyz nl.morguecrawl.xyz; do
     "${lon[@]}" "cd /opt/morguecrawl && docker compose exec -T webtiles python3 - '$host'" > "$stage/$host.html" <<'PY'
 import sys
 from urllib.request import Request, urlopen
