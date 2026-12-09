@@ -463,7 +463,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         if (get_login_cookie())
         {
             $("#login_form").hide();
-            $("#reg_link").hide();
+            $(".registration-offer").hide();
             $("#forgot_link").hide();
             $("#login_message").html("Logging in...");
             send_message("token_login", {
@@ -485,7 +485,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     function login()
     {
         $("#login_form").hide();
-        $("#reg_link").hide();
+        $(".registration-offer").hide();
         $("#forgot_link").hide();
         $("#login_message").html("Logging in...");
         var username = $("#username").val();
@@ -510,7 +510,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     {
         auth_error(data);
         $("#login_form").show();
-        $("#reg_link").show();
+        $(".registration-offer").show();
         $("#forgot_link").show();
         current_user = null;
         admin_user = false;
@@ -525,7 +525,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         admin_user = data.admin;
         hide_dialog();
         $("#login_form").hide();
-        $("#reg_link").hide();
+        $(".registration-offer").hide();
         $("#forgot_link").hide();
         $('#chem_link').show();
         $('#chpw_link').show();
@@ -579,7 +579,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         current_user = null;
         admin_user = false;
         $("#login_form").show();
-        $("#reg_link").show();
+        $(".registration-offer").show();
         $("#forgot_link").show();
         $('#chem_link').hide();
         $('#chpw_link').hide();
@@ -1801,7 +1801,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         $("#logout_link").bind("click", logout);
         $("#chat_login_link").bind("click", chat_login);
 
-        $("#reg_link").bind("click", start_register);
+        $(".register-action").bind("click", start_register);
         $("#register_form").bind("submit", register);
         $("#reg_cancel").bind("click", cancel_register);
 

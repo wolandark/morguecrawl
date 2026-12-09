@@ -38,7 +38,7 @@
             <input class="button" type="submit" name="submit" id="submit" value="Login">
           </form>
           <span class="extra_links">
-          <a id="reg_link" href="javascript:">Register</a>
+          <a id="reg_link" class="registration-offer register-action" href="javascript:">Register</a>
 {% if getattr(config, "allow_password_reset", False) %}
           <a id="forgot_link" href="javascript:">Forgot Password</a>
 {% end %}
@@ -308,6 +308,9 @@
       </div>
 
       <section class="lobby-ssh" aria-labelledby="ssh-heading">
+        <p class="lobby-play-links">
+          <span class="registration-offer"><button type="button" class="register-action" aria-haspopup="dialog" aria-controls="register">Sign up to play in the browser</button> or </span><a href="https://github.com/wolandark/morguecrawl/releases/latest">Download a desktop version from GitHub</a>
+        </p>
         <h2 id="ssh-heading">Play over SSH</h2>
         <p>Use the username and password you registered in this region’s lobby. Replace USERNAME in the command, then enter your lobby password when prompted.</p>
         <dl>
