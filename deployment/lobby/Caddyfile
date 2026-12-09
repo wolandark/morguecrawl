@@ -26,6 +26,8 @@
 	}
 	handle {
 		reverse_proxy https://{args[0]} {
+			lb_try_duration 75s
+			lb_try_interval 1s
 			transport http {
 				tls_server_name {args[1]}
 				dial_timeout 4s
