@@ -140,6 +140,11 @@ def upgrade_user_db():  # type: () -> None
         query = "SELECT name FROM sqlite_master WHERE type='table' or type='index';"
         tables = [i[0] for i in c.execute(query)]
 
+    with user_db as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS login_sessions (
+            token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires REAL NOT NULL
+        )""")
+
     if "recovery_tokens" not in tables:
         logging.warning("User database missing table 'recovery_tokens'; adding now")
         # very old databases may be missing the password recovery table.
@@ -383,6 +388,7 @@ def change_password(user_id, passwd):
         # invalidate any recovery tokens that might exist, even for normal
         # password changes:
         db.execute("DELETE FROM recovery_tokens WHERE user_id=?", (user_info.id,))
+        db.execute("DELETE FROM login_sessions WHERE user_id=?", (user_info.id,))
 
     return None
 
@@ -578,6 +584,7 @@ def update_user_password_from_token(token, passwd):
                             (crypted_pw, userid))
             user_db.execute("DELETE FROM recovery_tokens WHERE user_id=?",
                             (userid,))
+            user_db.execute("DELETE FROM login_sessions WHERE user_id=?", (userid,))
 
     return username, token_error
 

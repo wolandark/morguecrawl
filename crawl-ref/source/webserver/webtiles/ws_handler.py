@@ -292,6 +292,9 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         self.user_email = None
         self.timeout = None
         self.lobby_timeout = None
+        self.login_cookie = None
+        # Keep proxies active. check_connection owns the longer unresponsive-peer deadline.
+        self.keepalive = tornado.ioloop.PeriodicCallback(lambda: self.ping(b""), 25000)
         self.watched_game = None
         self.process = None
         self.game_id = None
@@ -427,6 +430,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                          self.ws_connection.stream.socket.fileno(),
                          compression)
         sockets.add(self)
+        self.keepalive.start()
 
         self.reset_idle_timeouts()
 
@@ -694,6 +698,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         if not self.received_pong:
             self.logger.info("Connection timed out.")
             self.close()
+            return
         elif self.is_running():
             if self.process.idle_time() > config.get('max_idle_time'):
                 self.logger.info("Stopping crawl after idle time limit.")
@@ -958,7 +963,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         if self.is_running():
             self.process.stop()
 
-    def do_login(self, username):
+    def do_login(self, username, cookie=None):
         self.username = username
         self.user_flags = None
         if not self.update_db_info():
@@ -967,6 +972,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
             fail_reason = 'Account is disabled.'
             self.logger.warning("[Account] Failed login for user %s: %s", self.username,
                                     fail_reason)
+            self.username = None
             self.send_message("login_fail", reason=fail_reason)
             return
 
@@ -983,7 +989,12 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                 self.close()
                 return
 
-            self.queue_message("login_success", username=username,
+            self.login_cookie = cookie
+            if cookie is None and config.get('login_token_lifetime') > 0:
+                self.login_cookie = auth.new_login_cookie(self.user_id, self.username)
+                self.queue_message("login_cookie", cookie=self.login_cookie,
+                                   expires=config.get('login_token_lifetime'))
+            self.queue_message("login_success", username=username, session_managed=True,
                                admin=self.is_admin())
             if self.account_restricted():
                 self.queue_message("set_account_hold")
@@ -1016,21 +1027,19 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
     def token_login(self, cookie):
         username, ok = auth.check_login_cookie(cookie)
         if ok:
-            auth.forget_login_cookie(cookie)
             self.logger.info("User %s logging in from %s (via token).",
                 username, self.request.remote_ip)
-            self.do_login(username)
+            self.do_login(username, cookie)
         else:
             self.logger.warning("Wrong login token for user %s. (IP: %s)",
                 username, self.request.remote_ip)
-            self.send_message("login_fail")
+            self.send_message("login_fail", invalid_cookie=True)
 
     def set_login_cookie(self):
-        if self.username is None:
-            return
-        cookie = auth.log_in_as_user(self, self.username)
-        self.send_message("login_cookie", cookie = cookie,
-                          expires = config.get('login_token_lifetime'))
+        # Older clients clear their cookie before asking for it again.
+        if self.login_cookie:
+            self.send_message("login_cookie", cookie=self.login_cookie,
+                              expires=config.get('login_token_lifetime'))
 
     def forget_login_cookie(self, cookie):
         auth.forget_login_cookie(cookie)
@@ -1574,6 +1583,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
             self.watched_game.remove_watcher(self)
 
     def on_close(self):
+        self.keepalive.stop()
         # at this point, self.client_closed is guaranteed to be true
         extra = []
         if self.is_running():

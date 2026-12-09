@@ -458,18 +458,20 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         }
     }
 
+    var pendingLoginCookie;
+
     function start_login()
     {
-        if (get_login_cookie())
+        pendingLoginCookie = get_login_cookie();
+        if (pendingLoginCookie)
         {
             $("#login_form").hide();
             $(".registration-offer").hide();
             $("#forgot_link").hide();
             $("#login_message").html("Logging in...");
             send_message("token_login", {
-                cookie: get_login_cookie()
+                cookie: pendingLoginCookie
             });
-            set_login_cookie(null);
         }
         else
             $("#username").focus();
@@ -508,7 +510,12 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
 
     function login_failed(data)
     {
+        if (data.invalid_cookie && pendingLoginCookie === get_login_cookie())
+            set_login_cookie(null);
+        pendingLoginCookie = null;
         auth_error(data);
+        if (current_hash === null)
+            hash_changed();
         $("#login_form").show();
         $(".registration-offer").show();
         $("#forgot_link").show();
@@ -541,7 +548,9 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
         else
             $("#admin_panel_button").hide();
 
-        send_message("set_login_cookie");
+        pendingLoginCookie = null;
+        if (!data.session_managed)
+            send_message("set_login_cookie");
 
         if (!watching)
         {
@@ -553,7 +562,7 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     function set_login_cookie(data)
     {
         if (data)
-            $.cookie("login", data.cookie, { expires: data.expires });
+            $.cookie("login", data.cookie, { expires: data.expires, secure: location.protocol === "https:" });
         else
             $.cookie("login", null);
     }
@@ -1888,10 +1897,10 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
             {
                 window.onhashchange = hash_changed;
 
-                start_login();
-
                 current_hash = null;
-                hash_changed();
+                start_login();
+                if (!pendingLoginCookie)
+                    hash_changed();
             };
 
             socket.onmessage = function (msg)
