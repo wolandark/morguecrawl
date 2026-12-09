@@ -207,17 +207,20 @@
         <div id="banner">{% include banner.html %}</div>
         <button class="lobby-ambience" type="button" hidden>Ambience on</button>
       </div>
-      <nav class="lobby-regions" aria-label="Server location">
-        <strong>Server</strong>
-        {% for label, hostname, aliases in (
-            ("Lobby", "morguecrawl.xyz", ("www.morguecrawl.xyz", "144.172.119.69")),
-            ("London", "lon.morguecrawl.xyz", ("153.75.88.127",)),
-            ("United States", "us.morguecrawl.xyz", ()),
-            ("Netherlands", "nl.morguecrawl.xyz", ())) %}
-          {% if request.host_name == hostname or request.host_name in aliases %}
-            <span aria-current="location">{{ label }}</span>
-          {% else %}
-            <a href="https://{{ hostname }}/">{{ label }}</a>
+      {% set lobby_hosts = ("morguecrawl.xyz", "www.morguecrawl.xyz", "144.172.119.69") %}
+      {% set regions = (
+          ("London", "lon.morguecrawl.xyz", ("153.75.88.127",) + lobby_hosts),
+          ("United States", "us.morguecrawl.xyz", ("144.172.89.161",)),
+          ("Netherlands", "nl.morguecrawl.xyz", ("104.194.132.100",))) %}
+      {% set current_region = next((name for name, host, aliases in regions if request.host_name == host or request.host_name in aliases), request.host_name) %}
+      <nav class="lobby-regions" aria-label="Game region">
+        <strong aria-current="location">Current region: <span id="current-region">{{ current_region }}</span></strong>
+        {% if request.host_name not in lobby_hosts %}
+          <a href="https://morguecrawl.xyz/">Main lobby</a>
+        {% end %}
+        {% for name, host, aliases in regions %}
+          {% if name != current_region %}
+            <a href="https://{{ host }}/">{{ name }}</a>
           {% end %}
         {% end %}
         <small class="region-note">Accounts and characters stay on the server where you create them.</small>

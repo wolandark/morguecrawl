@@ -520,7 +520,9 @@ function (exports, $, key_conversion, chat, comm, visuals, ambience) {
     {
         var username = data.username;
         hide_prompt();
-        $("#login_message").text("Logged in as ").append($("<span>").text(username));
+        $("#login_message").text("Logged in as ").append(
+            $("<span>").text(username), " on ", $("<span>").text($("#current-region").text())
+        );
         current_user = username;
         admin_user = data.admin;
         hide_dialog();
