@@ -41,8 +41,8 @@ board](https://tavern.dcss.io/c/back-room/gdd/9) (GDD) on the official
 Tavern forums. Please follow the GDD discussion guidelines posted at the top of
 that forum.
 
-You could also try discussing your ideas in [any of the crawl community
-forums](../../../README.md#community), or wherever you might find other players.
+You could also try discussing your ideas in [the Crawl Tavern](https://tavern.dcss.io/),
+or wherever you might find other players.
 
 Do note that crawl has a decades-long history: While we welcome new gameplay
 ideas, our desired changes may be substantially different from what you would

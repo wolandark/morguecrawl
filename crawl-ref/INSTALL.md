@@ -32,7 +32,7 @@ You can download prebuilt versions of DCSS from the
 [DCSS homepage](https://crawl.develz.org/download.htm).
 
 If you're having any trouble running these versions, try asking for help in
-[any of the community forums detailed in the README](../README.md#community).
+[the Crawl Tavern](https://tavern.dcss.io/).
 
 The rest of this file deals with compiling DCSS from source.
 
@@ -601,5 +601,4 @@ manually, with contents along the lines of `0.31-a0`.
 The best place to ask for help is `#crawl-dev` on Libera IRC, where developers
 chat.
 
-You can also try [any of the community forums detailed in the
-README](../README.md#community).
+You can also try [the Crawl Tavern](https://tavern.dcss.io/).

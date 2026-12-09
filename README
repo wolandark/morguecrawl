@@ -1,0 +1,40 @@
+Morguecrawl changes to Dungeon Crawl Stone Soup and bcrawl
+
+Characters and death
+
+The lobby keeps separate save slots. You can start a new character and
+come back to an older one. Resume game lists characters by species and
+background. Its "Crawl out of the morgue" section lists deaths newest
+first. Each recovery opens in a new slot.
+
+Two independent options change how death works. Death escape lets a
+character survive one fatal blow per life. Death snapshots let you
+restore the saved run. If you have only a text morgue, you can rebuild
+an approximate character from it. The explored map, monsters and item
+identification are lost in a text rebuild.
+
+Browser graphics and sound
+
+Both games offer separate switches for the PixiJS renderer and the new
+art. PixiJS adds light around the player, soft shadows, smooth movement,
+combat effects and a trail that marks the route taken by autoexplore.
+You can zoom the dungeon independently of the interface and drag panel
+borders to give the map, messages or sidebar more room.
+
+The replacement art covers monsters, player bodies, dungeon floors and
+walls, doors, stairs, altars and common items. Equipped gear stays visible
+on the player. Tiles without replacements use their original artwork.
+
+The lobby and the main Dungeon branch have distinct ambient loops. The
+browser remembers your mute setting. Both games also have new sound
+effects and an in-game dungeon synth music player.
+
+Terminal and desktop
+
+The terminal map uses solid blocks for visible walls and light shading for
+remembered walls. A trail marks recent travel and autoexplore. Regional
+SSH play uses the player's lobby username and password.
+
+Both forks have desktop ASCII and SDL Tiles editions for Linux, Windows
+and FreeBSD. The native Tiles editions include the replacement art and
+sound effects.
